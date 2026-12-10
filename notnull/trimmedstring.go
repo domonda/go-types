@@ -39,7 +39,7 @@ func TrimmedStringf(format string, a ...any) TrimmedString {
 }
 
 // TrimmedStringFrom trims the passed str and returns it as TrimmedString
-func TrimmedStringFrom(str string) TrimmedString {
+func TrimmedStringFrom[S ~string](str S) TrimmedString {
 	return TrimmedString(strutil.TrimSpace(str))
 }
 

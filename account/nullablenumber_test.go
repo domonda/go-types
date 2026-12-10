@@ -36,12 +36,24 @@ func TestNullableNumberFrom(t *testing.T) {
 			assert.Equal(t, tt.want, got)
 		})
 	}
+
+	type customString string
+	got, err := NullableNumberFrom(customString(" 123/4 "))
+	require.NoError(t, err)
+	assert.Equal(t, NullableNumber("123/4"), got)
 }
 
 func TestNullableNumberFromUint(t *testing.T) {
+	type customUint uint
 	// 0 is interpreted as NULL for the nullable type
-	assert.Equal(t, NumberNull, NullableNumberFromUint(0))
-	assert.Equal(t, NullableNumber("42"), NullableNumberFromUint(42))
+	assert.Equal(t, NumberNull, NullableNumberFromUint(uint(0)))
+	assert.Equal(t, NumberNull, NullableNumberFromUint(uint64(0)))
+	assert.Equal(t, NullableNumber("8"), NullableNumberFromUint(uint8(8)))
+	assert.Equal(t, NullableNumber("16"), NullableNumberFromUint(uint16(16)))
+	assert.Equal(t, NullableNumber("32"), NullableNumberFromUint(uint32(32)))
+	assert.Equal(t, NullableNumber("42"), NullableNumberFromUint(uint64(42)))
+	assert.Equal(t, NullableNumber("64"), NullableNumberFromUint(uintptr(64)))
+	assert.Equal(t, NullableNumber("99"), NullableNumberFromUint(customUint(99)))
 }
 
 func TestNullableNumber_Valid(t *testing.T) {

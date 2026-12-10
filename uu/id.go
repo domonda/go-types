@@ -282,15 +282,15 @@ func IDFromBytesOrNil(s []byte) ID {
 //   - "a3fW6RxSR_amqRvJxqIi2g" (base64 URL encoding)
 //
 // The function automatically strips surrounding double quotes or braces before parsing.
-func IDFromString(s string) (ID, error) {
+func IDFromString[S ~string](str S) (ID, error) {
 	// Check string length upfront because IDFromBytes parses
 	// 16 bytes as binary representation, which is not valid for strings.
-	if len(s) < 22 {
-		return IDNil, fmt.Errorf("invalid UUID length %d: %q", len(s), s)
+	if len(str) < 22 {
+		return IDNil, fmt.Errorf("invalid UUID length %d: %q", len(str), str)
 	}
 	// A specialized string implementation would not be faster
 	// because the Hex and Base64 parsing functions require []byte anyways
-	return IDFromBytes([]byte(s))
+	return IDFromBytes([]byte(str))
 }
 
 // IDFromStringOrNil parses a string as UUID supporting multiple formats,
@@ -302,8 +302,8 @@ func IDFromString(s string) (ID, error) {
 //   - 36 characters: Standard dashed format
 //   - URN format: "urn:uuid:" prefix followed by dashed format
 //   - Optional surrounding quotes "" or braces {}
-func IDFromStringOrNil(input string) ID {
-	id, err := IDFromString(input)
+func IDFromStringOrNil[S ~string](str S) ID {
+	id, err := IDFromString(str)
 	if err != nil {
 		return IDNil
 	}
@@ -319,8 +319,8 @@ func IDFromStringOrNil(input string) ID {
 //   - 36 characters: Standard dashed format
 //   - URN format: "urn:uuid:" prefix followed by dashed format
 //   - Optional surrounding quotes "" or braces {}
-func IDMustFromString(input string) ID {
-	id, err := IDFromString(input)
+func IDMustFromString[S ~string](str S) ID {
+	id, err := IDFromString(str)
 	if err != nil {
 		panic(err)
 	}

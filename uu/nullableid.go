@@ -35,8 +35,8 @@ var _ nullable.NullSetable[ID] = (*NullableID)(nil)
 //
 // The Nil UUID "00000000-0000-0000-0000-000000000000" is interpreted as NULL.
 // See IDFromString for more format examples.
-func NullableIDFromString(s string) (NullableID, error) {
-	id, err := IDFromString(s)
+func NullableIDFromString[S ~string](str S) (NullableID, error) {
+	id, err := IDFromString(str)
 	if err != nil {
 		return IDNull, err
 	}
@@ -54,8 +54,8 @@ func NullableIDFromString(s string) (NullableID, error) {
 //   - Optional surrounding quotes "" or braces {}
 //
 // The Nil UUID "00000000-0000-0000-0000-000000000000" is interpreted as NULL.
-func NullableIDFromStringOrNull(s string) NullableID {
-	id, err := IDFromString(s)
+func NullableIDFromStringOrNull[S ~string](str S) NullableID {
+	id, err := IDFromString(str)
 	if err != nil {
 		return IDNull
 	}
@@ -75,8 +75,8 @@ func NullableIDFromStringOrNull(s string) NullableID {
 //
 // The Nil UUID "00000000-0000-0000-0000-000000000000" is interpreted as NULL.
 // See IDFromBytes for more details.
-func NullableIDFromBytes(s []byte) (NullableID, error) {
-	id, err := IDFromBytes(s)
+func NullableIDFromBytes(str []byte) (NullableID, error) {
+	id, err := IDFromBytes(str)
 	if err != nil {
 		return IDNull, err
 	}

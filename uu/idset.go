@@ -57,19 +57,19 @@ func MakeIDSetMustFromStrings(strs ...string) IDSet {
 }
 
 // IDSetFromString parses a string created with IDSet.String()
-func IDSetFromString(str string) (IDSet, error) {
-	str = strings.TrimPrefix(str, "set")
-	if strings.HasPrefix(str, "[") && strings.HasSuffix(str, "]") {
-		str = str[1 : len(str)-1]
-	} else if str == "null" || str == "NULL" {
+func IDSetFromString[S ~string](str S) (IDSet, error) {
+	s := strings.TrimPrefix(string(str), "set")
+	if strings.HasPrefix(s, "[") && strings.HasSuffix(s, "]") {
+		s = s[1 : len(s)-1]
+	} else if s == "null" || s == "NULL" {
 		return nil, nil
 	}
-	if str == "" {
+	if s == "" {
 		return nil, nil
 	}
-	strs := strings.Split(str, ",")
-	for i, s := range strs {
-		strs[i] = strutil.TrimSpace(s)
+	strs := strings.Split(s, ",")
+	for i, elem := range strs {
+		strs[i] = strutil.TrimSpace(elem)
 	}
 	return MakeIDSetFromStrings(strs)
 }

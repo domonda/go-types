@@ -52,7 +52,7 @@ type ID string
 // NormalizeVATID returns str as normalized VAT ID or an error.
 //
 // Returns a wrapped ErrInvalidID error if the VAT ID is not valid.
-func NormalizeVATID(str string) (ID, error) {
+func NormalizeVATID[S ~string](str S) (ID, error) {
 	return ID(str).Normalized()
 }
 

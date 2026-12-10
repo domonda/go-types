@@ -161,16 +161,22 @@ func TestRate_JSONRoundTrip(t *testing.T) {
 // (for example 0% VAT) from a missing rate in Go, JSON and SQL.
 func TestNullableRate(t *testing.T) {
 	t.Run("constructors", func(t *testing.T) {
-		zero := NullableRateFrom(0)
+		zero := NullableRateFrom(0.0)
 		assert.True(t, zero.IsNotNull(), "a zero rate is a valid rate, not NULL")
 		assert.Equal(t, Rate(0), zero.Get())
+		assert.Equal(t, Rate(0.19), NullableRateFrom(Rate(0.19)).Get())
+		assert.Equal(t, Rate(0.5), NullableRateFrom(float32(0.5)).Get())
 
-		assert.True(t, NullableRateFromPtr(nil).IsNull())
+		assert.True(t, NullableRateFromPtr[Rate](nil).IsNull())
+		assert.True(t, NullableRateFromPtr[float64](nil).IsNull())
 
 		r := Rate(0.19)
 		fromPtr := NullableRateFromPtr(&r)
 		r = 0.5
 		assert.Equal(t, Rate(0.19), fromPtr.Get(), "NullableRateFromPtr must copy the pointed to value")
+
+		f := 0.07
+		assert.Equal(t, Rate(0.07), NullableRateFromPtr(&f).Get())
 	})
 
 	t.Run("JSON", func(t *testing.T) {
@@ -179,7 +185,7 @@ func TestNullableRate(t *testing.T) {
 			json string
 		}{
 			{rate: NullableRate{}, json: `null`},
-			{rate: NullableRateFrom(0), json: `0`},
+			{rate: NullableRateFrom(0.0), json: `0`},
 			{rate: NullableRateFrom(0.19), json: `0.19`},
 		} {
 			data, err := json.Marshal(tt.rate)
@@ -213,7 +219,7 @@ func TestNullableRate(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, float64(0.19), v)
 
-		got := NullableRateFrom(1)
+		got := NullableRateFrom(1.0)
 		require.NoError(t, got.Scan(nil))
 		assert.True(t, got.IsNull(), "SQL NULL must scan as NULL")
 

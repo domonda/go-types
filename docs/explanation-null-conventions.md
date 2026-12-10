@@ -125,7 +125,7 @@ aliases of it:
 
 Because they are aliases, they have exactly the methods of `Type[T]`. They are
 created with `nullable.TypeFrom`, `nullable.TypeFromPtr`, or helpers like
-`money.NullableAmountFrom(float64)` and `DecimalAmount.Nullable()`, which
+`money.NullableAmountFrom` and `DecimalAmount.Nullable()`, which
 always returns a present value.
 
 `Type[T].Value` calls the `driver.Valuer` of `T` if it has one

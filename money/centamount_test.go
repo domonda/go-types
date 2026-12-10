@@ -680,9 +680,18 @@ func TestCentAmount_JSON(t *testing.T) {
 }
 
 func TestNullableCentAmount(t *testing.T) {
-	assert.True(t, NullableCentAmountFromPtr(nil).IsNull())
+	assert.True(t, NullableCentAmountFromPtr[CentAmount](nil).IsNull())
+	assert.True(t, NullableCentAmountFromPtr[int64](nil).IsNull())
 	assert.Equal(t, CentAmount(123), NullableCentAmountFrom(123).Get())
+	assert.Equal(t, CentAmount(123), NullableCentAmountFrom(CentAmount(123)).Get())
+	assert.Equal(t, CentAmount(8), NullableCentAmountFrom(uint8(8)).Get())
+	assert.Equal(t, CentAmount(16), NullableCentAmountFrom(uint16(16)).Get())
+	assert.Equal(t, CentAmount(32), NullableCentAmountFrom(uint32(32)).Get())
 	assert.Equal(t, CentAmount(123), NullableCentAmountFromPtr(new(CentAmount(123))).Get())
+	assert.Equal(t, CentAmount(123), NullableCentAmountFromPtr(new(int64(123))).Get())
+	assert.Equal(t, CentAmount(8), NullableCentAmountFromPtr(new(uint8(8))).Get())
+	assert.Equal(t, CentAmount(16), NullableCentAmountFromPtr(new(uint16(16))).Get())
+	assert.Equal(t, CentAmount(32), NullableCentAmountFromPtr(new(uint32(32))).Get())
 }
 
 func TestCentAmount_SplitEqually_noSignFlip(t *testing.T) {

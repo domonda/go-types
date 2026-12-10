@@ -21,7 +21,7 @@ var _ types.NormalizableValidator[BIC] = BIC("")
 // by removing all whitespace like IBAN.Normalized
 // and appending "XXX" in case of a valid length of 8 characters.
 // Returns the string unchanged as BIC in case of an error.
-func NormalizeBIC(str string) (BIC, error) {
+func NormalizeBIC[S ~string](str S) (BIC, error) {
 	return BIC(str).Normalized()
 }
 

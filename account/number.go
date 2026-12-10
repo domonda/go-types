@@ -54,17 +54,17 @@ type Number string
 // NumberFrom creates a Number from a string with validation.
 // Trims leading and trailing whitespace and validates the format.
 // Returns an error if the string is not a valid account number.
-func NumberFrom(str string) (Number, error) {
-	str = strings.TrimSpace(str)
-	if err := Number(str).Validate(); err != nil {
+func NumberFrom[S ~string](str S) (Number, error) {
+	s := strings.TrimSpace(string(str))
+	if err := Number(s).Validate(); err != nil {
 		return "", err
 	}
-	return Number(str), nil
+	return Number(s), nil
 }
 
-// NumberFromUint creates a Number from a uint64 value.
-func NumberFromUint(u uint64) Number {
-	return Number(strconv.FormatUint(u, 10))
+// NumberFromUint creates a Number from an unsigned integer value.
+func NumberFromUint[U ~uint | ~uint8 | ~uint16 | ~uint32 | ~uint64 | ~uintptr](u U) Number {
+	return Number(strconv.FormatUint(uint64(u), 10))
 }
 
 // Valid returns true if the Number matches the regular expression pattern.

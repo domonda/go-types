@@ -24,14 +24,17 @@ type NullableRate = nullable.Type[Rate]
 
 // NullableRateFrom returns a not null nullable rate from a value
 // using the value as the non-null value.
-func NullableRateFrom(value float64) NullableRate {
+func NullableRateFrom[T ~float32 | ~float64](value T) NullableRate {
 	return NullableRate(nullable.TypeFrom(Rate(value)))
 }
 
 // NullableRateFromPtr returns a nullable rate from a pointer
 // using nil as the null value.
-func NullableRateFromPtr(ptr *Rate) NullableRate {
-	return NullableRate(nullable.TypeFromPtr(ptr))
+func NullableRateFromPtr[T ~float32 | ~float64](ptr *T) NullableRate {
+	if ptr == nil {
+		return NullableRate{}
+	}
+	return NullableRate(nullable.TypeFrom(Rate(*ptr)))
 }
 
 // ParseRate parses a rate from str accepting only certain decimal digit counts.
@@ -40,9 +43,10 @@ func NullableRateFromPtr(ptr *Rate) NullableRate {
 // If acceptedDecimals are passed, then infinity and NaN are errors
 // because they have no decimals that could be accepted.
 // If a string ends with '%' then the parsed number part will be divided by 100.
-func ParseRate(str string, acceptedDecimals ...int) (Rate, error) {
+func ParseRate[S ~string](str S, acceptedDecimals ...int) (Rate, error) {
 	var (
-		s       = strutil.TrimSpace(str)
+		raw     = string(str)
+		s       = strutil.TrimSpace(raw)
 		percent = false
 	)
 	if l := len(s); l > 0 && s[l-1] == '%' {
@@ -51,8 +55,8 @@ func ParseRate(str string, acceptedDecimals ...int) (Rate, error) {
 	}
 	f, _, _, decimals, err := float.ParseDetails(s)
 	if err != nil {
-		if s != str {
-			err = fmt.Errorf("ParseRate(%q): %w", str, err)
+		if s != raw {
+			err = fmt.Errorf("ParseRate(%q): %w", raw, err)
 		}
 		return 0, err
 	}
@@ -63,7 +67,7 @@ func ParseRate(str string, acceptedDecimals ...int) (Rate, error) {
 		return Rate(f), nil
 	}
 	if math.IsNaN(f) || math.IsInf(f, 0) {
-		return 0, errNonFiniteNotAccepted(str, acceptedDecimals)
+		return 0, errNonFiniteNotAccepted(raw, acceptedDecimals)
 	}
 	if slices.Contains(acceptedDecimals, decimals) {
 		return Rate(f), nil

@@ -33,8 +33,8 @@ type NullableAmount = nullable.Type[Amount]
 |----------------------------------------------------|----------------------------------------------------|
 | `ParseAmount(str, acceptedDecimals ...int) (Amount, error)` | Parses with `float.ParseDetails`. With `acceptedDecimals` the number of decimals written in `str` must be one of them and NaN and ±Inf are errors, without them NaN and ±Inf are returned without error. |
 | `AmountFromPtr(ptr *Amount, defaultVal Amount) Amount` | `*ptr`, or `defaultVal` for nil.                   |
-| `NullableAmountFrom(value float64) NullableAmount` | A non-null `NullableAmount`. Takes a `float64`, not an `Amount`. |
-| `NullableAmountFromPtr(ptr *Amount) NullableAmount` | Null for a nil pointer.                            |
+| `NullableAmountFrom(value) NullableAmount`         | A non-null `NullableAmount` from a `~float32` or `~float64` value (including `Amount`). |
+| `NullableAmountFromPtr(ptr) NullableAmount`        | Null for a nil pointer, otherwise `*ptr` as `Amount`. |
 | `Ptr() *Amount`                                    | Pointer to a copy.                                 |
 | `(*Amount).AmountOr(defaultVal) Amount`, `FloatOr(defaultVal float64) float64`, `StringOr(defaultVal string) string` | The pointed to value, its `float64`, or its `String()`, or the default for a nil pointer. |
 | `Cents() int64`                                    | Rounded half away from zero to whole cents. Undefined for NaN and ±Inf. |
@@ -162,8 +162,8 @@ Whole cents, hundredths of a currency unit, as `int64`. Every value from `MinCen
 |----------------------------------------------------|----------------------------------------------------|
 | `ParseCentAmount(str, rounding, acceptedDecimals ...int) (CentAmount, error)` | Exact parse from the digits with the separator rules of `float.ParseDetails`, rounding beyond 2 decimals with `rounding`. Accepts any number of decimals and exponents (`1.5e2` is 150.00, matched as 0 decimals against `acceptedDecimals`). NaN and Inf are errors. Covers the full range, so `ParseCentAmount(c.String(), mode)` round-trips every value. |
 | `CentAmountFromPtr(ptr *CentAmount, defaultVal CentAmount) CentAmount` | `*ptr`, or `defaultVal` for nil.                   |
-| `NullableCentAmountFrom(value int64) NullableCentAmount` | A non-null wrapper. Takes an `int64` cent count.   |
-| `NullableCentAmountFromPtr(ptr *CentAmount) NullableCentAmount` | Null for a nil pointer.                            |
+| `NullableCentAmountFrom(value) NullableCentAmount` | A non-null wrapper from a signed integer, `uint8`/`uint16`/`uint32`, or `CentAmount`. |
+| `NullableCentAmountFromPtr(ptr) NullableCentAmount` | Null for a nil pointer, otherwise `*ptr` as `CentAmount`. |
 | `Ptr() *CentAmount`                                | Pointer to a copy.                                 |
 | `(*CentAmount).CentAmountOr(defaultVal) CentAmount`, `CentsOr(defaultVal int64) int64`, `StringOr(defaultVal string) string` | The pointed to value, or the default for nil.      |
 | `Cents() int64`                                    | The cent count.                                    |
@@ -305,7 +305,7 @@ An exchange rate or a percentage as fraction: 19% is `Rate(0.19)`.
 |----------------------------------------------------|----------------------------------------------------|
 | `ParseRate(str, acceptedDecimals ...int) (Rate, error)` | Like `ParseAmount`, and a trailing `%`, also after a space, divides by 100: `"19%"` is 0.19, `"19"` is 19. `acceptedDecimals` is matched before the division. |
 | `RateFromPtr(ptr *Rate, defaultVal Rate) Rate`     | `*ptr`, or `defaultVal` for nil.                   |
-| `NullableRateFrom(value float64) NullableRate`, `NullableRateFromPtr(ptr *Rate) NullableRate` | Non-null from a `float64`, null for a nil pointer. |
+| `NullableRateFrom(value) NullableRate`, `NullableRateFromPtr(ptr) NullableRate` | Non-null from a `~float32` or `~float64` value (including `Rate`); null for a nil pointer. |
 | `Ptr() *Rate`                                      | Pointer to a copy.                                 |
 | `(*Rate).RateOr(defaultVal) Rate`, `FloatOr(defaultVal float64) float64` | The pointed to value or the default.               |
 | `(*Rate).StringOr(defaultVal string) string`       | `strconv.FormatFloat(r, 'f', -1, 64)` or the default. |

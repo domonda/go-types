@@ -18,14 +18,20 @@ func Test_TrimmedStringf(t *testing.T) {
 }
 
 func Test_TrimmedStringFrom(t *testing.T) {
+	type customString string
 	assert.Equal(t, TrimmedString("hello"), TrimmedStringFrom("  hello \n"))
 	assert.Equal(t, TrimmedStringNull, TrimmedStringFrom("   "))
+	assert.Equal(t, TrimmedString("hello"), TrimmedStringFrom(customString("  hello  ")))
 }
 
 func Test_TrimmedStringFromPtr(t *testing.T) {
-	assert.Equal(t, TrimmedStringNull, TrimmedStringFromPtr(nil))
+	type customString string
+	assert.Equal(t, TrimmedStringNull, TrimmedStringFromPtr[string](nil))
+	assert.Equal(t, TrimmedStringNull, TrimmedStringFromPtr[customString](nil))
 	s := "  x "
 	assert.Equal(t, TrimmedString("x"), TrimmedStringFromPtr(&s))
+	cs := customString("  y ")
+	assert.Equal(t, TrimmedString("y"), TrimmedStringFromPtr(&cs))
 }
 
 func Test_TrimmedStringFromError(t *testing.T) {

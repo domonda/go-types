@@ -139,7 +139,7 @@ func (c Code) Normalized() (Code, error) {
 // ParseCode returns an error wrapping the original input if no ISO 639-1
 // code can be derived. Like Normalized, the error preserves the
 // unnormalized value for diagnostics.
-func ParseCode(str string) (Code, error) {
+func ParseCode[S ~string](str S) (Code, error) {
 	// 1. Short path: the input is already a canonical ISO 639-1 code.
 	if _, ok := codeNames[Code(str)]; ok {
 		return Code(str), nil
@@ -151,7 +151,7 @@ func ParseCode(str string) (Code, error) {
 		return c, nil
 	}
 	// 3. English language name.
-	if named, ok := codeForName(str); ok {
+	if named, ok := codeForName(string(str)); ok {
 		return named, nil
 	}
 	// Reuse the input-preserving Code and error returned by Normalized.

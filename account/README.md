@@ -39,9 +39,9 @@ Errors wrap the sentinels with `%w`, so `errors.Is(err, account.ErrInvalidNumber
 | Function                                          | Description                                        |
 |---------------------------------------------------|----------------------------------------------------|
 | `NumberFrom(str) (Number, error)`                 | Trims whitespace and validates. `""` is an error.  |
-| `NumberFromUint(u uint64) Number`                 | Decimal string, `0` gives `"0"`.                   |
+| `NumberFromUint(u) Number`                        | Decimal string from any unsigned integer, `0` gives `"0"`. |
 | `NullableNumberFrom(str) (NullableNumber, error)` | Trims whitespace and validates. `""` and whitespace give `NumberNull`. |
-| `NullableNumberFromUint(u uint64) NullableNumber` | Decimal string, `0` gives `NumberNull`.            |
+| `NullableNumberFromUint(u) NullableNumber`        | Decimal string from any unsigned integer, `0` gives `NumberNull`. |
 
 ## Methods
 
@@ -109,7 +109,7 @@ Neither type has a `MarshalText` method. `JSONSchema` describes `Number` as a st
 ## Gotchas
 
 - **A `Number` can be written but not read back empty.** `Number("").Value()` writes NULL and `json.Marshal(Number(""))` writes `null`, but `Scan(nil)`, `Scan("")`, JSON `null`, and JSON `""` are errors for `Number`. Use `NullableNumber` for columns and fields that can be empty.
-- **Zero is null for `NullableNumber`.** `NullableNumberFromUint(0)` and `NullableNumber.Scan(int64(0))` give `NumberNull`, while `NumberFromUint(0)` and `Number.Scan(int64(0))` give `"0"`. The JSON number `0` gives `NumberNull` too, while `Number` reads it as `"0"`.
+- **Zero is null for `NullableNumber`.** `NullableNumberFromUint(uint(0))` and `NullableNumber.Scan(int64(0))` give `NumberNull`, while `NumberFromUint(uint(0))` and `Number.Scan(int64(0))` give `"0"`. The JSON number `0` gives `NumberNull` too, while `Number` reads it as `"0"`.
 - **`Valid` does not trim, writing does.** `Number(" 123").Valid()` is false, but `Value()`, `MarshalJSON`, and `MarshalXML` write `"123"`. Construct values with `NumberFrom` or `NullableNumberFrom` to get trimmed, validated values.
 - **`Int` never returns a negative number.** The digit check rejects `-1` and `+1` with `ErrAlphanumericNumber`.
 - **`TrimLeadingZeros` can produce an invalid `Number`.** `Number("000").TrimLeadingZeros()` is `""`, which `Validate` rejects.

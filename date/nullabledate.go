@@ -36,13 +36,13 @@ var _ types.NormalizableValidator[NullableDate] = NullableDate("")
 
 // NormalizeNullable returns str as normalized NullableDate or an error.
 // The first given lang argument is used as language hint for parsing.
-func NormalizeNullable(str string, lang ...language.Code) (NullableDate, error) {
+func NormalizeNullable[S ~string](str S, lang ...language.Code) (NullableDate, error) {
 	return NullableDate(str).NormalizedLang(getLangHint(lang))
 }
 
 // MustNullable returns str as normalized NullableDate or panics if str is not
 // neither a valid Date nor Null ("").
-func MustNullable(str string) NullableDate {
+func MustNullable[S ~string](str S) NullableDate {
 	d, err := NullableDate(str).Normalized()
 	if err != nil {
 		panic(err)

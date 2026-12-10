@@ -31,7 +31,7 @@ func NonEmptyStringf(format string, a ...any) NonEmptyString {
 
 // NonEmptyStringFromPtr converts a string pointer to a NonEmptyString
 // interpreting nil as null value "".
-func NonEmptyStringFromPtr(ptr *string) NonEmptyString {
+func NonEmptyStringFromPtr[S ~string](ptr *S) NonEmptyString {
 	if ptr == nil {
 		return ""
 	}
@@ -52,16 +52,16 @@ func NonEmptyStringFromError(err error) NonEmptyString {
 // by trimming space from the passed string.
 // If the passed string with trimmed space is an empty string
 // then the NonEmptyString will represent null.
-func NonEmptyStringTrimSpace(str string) NonEmptyString {
+func NonEmptyStringTrimSpace[S ~string](str S) NonEmptyString {
 	return NonEmptyString(str).TrimSpace()
 }
 
 // JoinNonEmptyStrings joins only those strings that are
 // not empty/null with the passed separator between them.
-func JoinNonEmptyStrings(separator string, strs ...NonEmptyString) NonEmptyString {
+func JoinNonEmptyStrings[S ~string](separator string, strs ...S) NonEmptyString {
 	var b strings.Builder
 	for _, s := range strs {
-		if s.IsNull() {
+		if s == "" {
 			continue
 		}
 		if b.Len() > 0 {

@@ -23,9 +23,13 @@ func Test_NonEmptyStringf(t *testing.T) {
 }
 
 func Test_NonEmptyStringFromPtr(t *testing.T) {
-	assert.Equal(t, NonEmptyStringNull, NonEmptyStringFromPtr(nil))
+	type customString string
+	assert.Equal(t, NonEmptyStringNull, NonEmptyStringFromPtr[string](nil))
+	assert.Equal(t, NonEmptyStringNull, NonEmptyStringFromPtr[customString](nil))
 	s := "hello"
 	assert.Equal(t, NonEmptyString("hello"), NonEmptyStringFromPtr(&s))
+	cs := customString("world")
+	assert.Equal(t, NonEmptyString("world"), NonEmptyStringFromPtr(&cs))
 }
 
 func Test_NonEmptyStringFromError(t *testing.T) {
@@ -34,14 +38,19 @@ func Test_NonEmptyStringFromError(t *testing.T) {
 }
 
 func Test_NonEmptyStringTrimSpace(t *testing.T) {
+	type customString string
 	assert.Equal(t, NonEmptyString("hello"), NonEmptyStringTrimSpace("  hello \n"))
 	assert.Equal(t, NonEmptyStringNull, NonEmptyStringTrimSpace("   "))
+	assert.Equal(t, NonEmptyString("hello"), NonEmptyStringTrimSpace(customString("  hello  ")))
 }
 
 func Test_JoinNonEmptyStrings(t *testing.T) {
+	type customString string
 	assert.Equal(t, NonEmptyString("a,b,c"), JoinNonEmptyStrings(",", "a", "b", "c"))
 	assert.Equal(t, NonEmptyString("a,c"), JoinNonEmptyStrings(",", "a", "", "c"))
 	assert.Equal(t, NonEmptyStringNull, JoinNonEmptyStrings(",", "", ""))
+	assert.Equal(t, NonEmptyString("a,c"), JoinNonEmptyStrings(",", NonEmptyString("a"), NonEmptyStringNull, NonEmptyString("c")))
+	assert.Equal(t, NonEmptyString("a,c"), JoinNonEmptyStrings(",", customString("a"), customString(""), customString("c")))
 }
 
 func Test_NonEmptyString_Ptr(t *testing.T) {
