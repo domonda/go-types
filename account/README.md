@@ -39,9 +39,9 @@ Errors wrap the sentinels with `%w`, so `errors.Is(err, account.ErrInvalidNumber
 | Function                                          | Description                                        |
 |---------------------------------------------------|----------------------------------------------------|
 | `NumberFrom(str) (Number, error)`                 | Trims whitespace and validates. `""` is an error.  |
-| `NumberFromUint(u) Number`                        | Decimal string from any unsigned integer, `0` gives `"0"`. |
+| `NumberFromUint(u) Number`                        | Decimal string from any unsigned integer (`uint(0)` gives `"0"`). |
 | `NullableNumberFrom(str) (NullableNumber, error)` | Trims whitespace and validates. `""` and whitespace give `NumberNull`. |
-| `NullableNumberFromUint(u) NullableNumber`        | Decimal string from any unsigned integer, `0` gives `NumberNull`. |
+| `NullableNumberFromUint(u) NullableNumber`        | Decimal string from any unsigned integer (`uint(0)` gives `NumberNull`). |
 
 ## Methods
 

@@ -53,10 +53,10 @@ Implements: `driver.Valuer`, `sql.Scanner`, `json.Marshaler`, `json.Unmarshaler`
 |-------------------------------------|--------------------------------------------------|
 | `NonEmptyStringNull`                | The null value `""`.                             |
 | `NonEmptyStringf(format, a...)`     | `fmt.Sprintf` result as `NonEmptyString`.        |
-| `NonEmptyStringFromPtr(ptr)`        | Null for a nil pointer, otherwise `*ptr`.        |
+| `NonEmptyStringFromPtr(ptr)`        | Null for a nil `*S` (`S ~string`) pointer (untyped `nil` needs a type arg), otherwise `*ptr`. |
 | `NonEmptyStringFromError(err)`      | Null for a nil error, otherwise `err.Error()`.   |
-| `NonEmptyStringTrimSpace(str)`      | `str` trimmed with `strutil.TrimSpace`.          |
-| `JoinNonEmptyStrings(sep, strs...)` | Joins the non-null strings with `sep`.           |
+| `NonEmptyStringTrimSpace(str)`      | `str` (`~string`) trimmed with `strutil.TrimSpace`. |
+| `JoinNonEmptyStrings(sep, strs...)` | Joins non-empty (`!= ""`) strings of any `~string` type with `sep`. |
 | `IsNull()`, `IsNotNull()`           | Whether the string is `""`.                      |
 | `Get()`                             | The string, panics if null.                      |
 | `StringOr(nullString)`              | The string, or `nullString` if null.             |
@@ -73,9 +73,9 @@ Implements: `driver.Valuer`, `sql.Scanner`, `json.Marshaler`, `json.Unmarshaler`
 | Function or method                                 | Description                                        |
 |----------------------------------------------------|----------------------------------------------------|
 | `TrimmedStringNull`                                | The null value `""`.                               |
-| `TrimmedStringFrom(str)`                           | Trimmed `str`.                                     |
+| `TrimmedStringFrom(str)`                           | Trimmed `str` (`~string`).                         |
 | `TrimmedStringf(format, a...)`                     | Trimmed `fmt.Sprintf` result.                      |
-| `TrimmedStringFromPtr(ptr)`                        | Null for a nil pointer, otherwise trimmed `*ptr`.  |
+| `TrimmedStringFromPtr(ptr)`                        | Null for a nil `*S` (`S ~string`) pointer (untyped `nil` needs a type arg), otherwise trimmed `*ptr`. |
 | `TrimmedStringFromError(err)`                      | Null for a nil error, otherwise trimmed `err.Error()`. |
 | `TrimmedStringJoin(sep, strs...)`                  | Trims every string of any `~string` type and joins the non-empty ones with `sep`. |
 | `IsNull()`, `IsNotNull()`                          | Whether the trimmed string is empty.               |

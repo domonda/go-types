@@ -149,8 +149,8 @@ These types assert `NormalizableValidator` at compile time: `bank.IBAN`, `bank.N
 
 | Identifier                                         | Description                                        |
 |----------------------------------------------------|----------------------------------------------------|
-| `NewLenString(str string, min, max int) *LenString` | New pointer without validation.                    |
-| `MustLenString(str string, min, max int) LenString` | New value, panics if `Validate` fails.             |
+| `NewLenString[S ~string](str S, min, max int) *LenString` | New pointer without validation.                    |
+| `MustLenString[S ~string](str S, min, max int) LenString` | New value, panics if `Validate` fails.             |
 | `Validate() error`                                 | Error for a nil pointer, a negative `min` or `max`, `min > max`, or a length outside `[min, max]`. |
 | `SetString(str string) error`                      | Set `str` if its length is within the limits, else return an error and keep the old string. |
 | `ScanString(source string, validate bool) error`   | Like `SetString` if `validate` is true. With `false` it sets `source` without any check. |
