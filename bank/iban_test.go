@@ -133,6 +133,14 @@ func Test_NormalizeIBAN(t *testing.T) {
 			t.Errorf("NormalizedSpacedOrErr(%s): %s != %s [%s]", string(iban), string(normalized), string(iban), string(country))
 		}
 	}
+
+	type customString string
+	got, err := NormalizeIBAN(customString("AT74 2011182151456500"))
+	require.NoError(t, err)
+	assert.Equal(t, IBAN("AT742011182151456500"), got)
+
+	_, err = NormalizeIBAN(customString("invalid"))
+	assert.Error(t, err)
 }
 
 var bankAndAccountNumbersTable = map[IBAN][2]string{

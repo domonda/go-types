@@ -214,6 +214,13 @@ func Test_Normalize(t *testing.T) {
 			require.Error(t, err, "Should NOT be valid Normalize(%#v): %#v", invalidDate, normalized)
 		})
 	}
+
+	t.Run("custom string type", func(t *testing.T) {
+		type customString string
+		got, err := Normalize(customString("25.12.2023"))
+		require.NoError(t, err)
+		require.Equal(t, Date("2023-12-25"), got)
+	})
 }
 
 func Test_Finder(t *testing.T) {
@@ -553,6 +560,11 @@ func TestMust(t *testing.T) {
 		require.Panics(t, func() {
 			Must("invalid")
 		})
+	})
+
+	t.Run("custom string type", func(t *testing.T) {
+		type customString string
+		require.Equal(t, Date("2023-12-25"), Must(customString("25.12.2023")))
 	})
 }
 

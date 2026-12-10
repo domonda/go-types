@@ -34,6 +34,16 @@ func TestAddressNormalized(t *testing.T) {
 			assert.Equal(t, expected, string(result))
 		})
 	}
+
+	t.Run("NormalizedAddress custom string type", func(t *testing.T) {
+		type customString string
+		got, err := NormalizedAddress(customString("User@Example.COM"))
+		require.NoError(t, err)
+		assert.Equal(t, Address("user@example.com"), got)
+
+		_, err = NormalizedAddress(customString("not an address"))
+		assert.Error(t, err)
+	})
 }
 
 func TestAddressFrom(t *testing.T) {

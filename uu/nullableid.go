@@ -75,8 +75,8 @@ func NullableIDFromStringOrNull[S ~string](str S) NullableID {
 //
 // The Nil UUID "00000000-0000-0000-0000-000000000000" is interpreted as NULL.
 // See IDFromBytes for more details.
-func NullableIDFromBytes(str []byte) (NullableID, error) {
-	id, err := IDFromBytes(str)
+func NullableIDFromBytes(s []byte) (NullableID, error) {
+	id, err := IDFromBytes(s)
 	if err != nil {
 		return IDNull, err
 	}

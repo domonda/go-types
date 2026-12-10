@@ -81,6 +81,14 @@ func TestParseDecimalAmount(t *testing.T) {
 		assert.Equal(t, c.coeff, a.Coefficient(), "coefficient of %q", c.str)
 		assert.Equal(t, c.scale, a.Scale(), "scale of %q", c.str)
 	}
+
+	type customString string
+	a, err := ParseDecimalAmount(customString(" 12.34 "), 2)
+	require.NoError(t, err)
+	assert.Equal(t, "12.34", a.String())
+	inf, err := ParseDecimalAmount(customString("Infinity"))
+	require.NoError(t, err)
+	assert.True(t, inf.IsInf(1))
 }
 
 func TestParseDecimalAmount_exactBeatsFloat(t *testing.T) {

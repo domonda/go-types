@@ -156,6 +156,25 @@ func TestParseCode(t *testing.T) {
 			assert.Equal(t, tt.want, got)
 		})
 	}
+
+	t.Run("custom string type", func(t *testing.T) {
+		type customString string
+		got, err := ParseCode(customString("en"))
+		require.NoError(t, err)
+		assert.Equal(t, EN, got)
+
+		got, err = ParseCode(customString("  de  "))
+		require.NoError(t, err)
+		assert.Equal(t, DE, got)
+
+		got, err = ParseCode(customString("German"))
+		require.NoError(t, err)
+		assert.Equal(t, DE, got)
+
+		got, err = ParseCode(customString("Klingon"))
+		require.Error(t, err)
+		assert.Equal(t, Code("Klingon"), got)
+	})
 }
 
 func TestParseCodeErrors(t *testing.T) {

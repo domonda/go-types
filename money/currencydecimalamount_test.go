@@ -59,6 +59,12 @@ func TestParseCurrencyDecimalAmount(t *testing.T) {
 		assert.Equal(t, c.currency, ca.Currency, "currency of %q", c.str)
 		assert.Equal(t, c.amount, ca.Amount.String(), "amount of %q", c.str)
 	}
+
+	type customString string
+	ca, err := ParseCurrencyDecimalAmount(customString("EUR 12.34"), 2)
+	require.NoError(t, err)
+	assert.Equal(t, EUR, ca.Currency)
+	assert.Equal(t, "12.34", ca.Amount.String())
 }
 
 func TestParseCurrencyDecimalAmount_acceptedDecimals(t *testing.T) {

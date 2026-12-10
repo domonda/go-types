@@ -141,6 +141,15 @@ func TestIDSetFromString(t *testing.T) {
 	if got, err := IDSetFromString("[not-an-uuid]"); err == nil {
 		t.Errorf("IDSetFromString of an invalid ID = %s, want an error", got)
 	}
+
+	type customString string
+	got, err := IDSetFromString(customString(MakeIDSet(testIDA, testIDB).String()))
+	if err != nil {
+		t.Fatalf("IDSetFromString(customString) returned %v", err)
+	}
+	if want := MakeIDSet(testIDA, testIDB); !got.Equal(want) {
+		t.Errorf("IDSetFromString(customString) = %s, want %s", got, want)
+	}
 }
 
 func TestIDSetMust(t *testing.T) {

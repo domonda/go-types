@@ -22,13 +22,13 @@ type NullableAmount = nullable.Type[Amount]
 
 // NullableAmountFrom returns a not null nullable amount from a value
 // using the value as the non-null value.
-func NullableAmountFrom[T ~float32 | ~float64](value T) NullableAmount {
+func NullableAmountFrom[T float64 | Amount](value T) NullableAmount {
 	return NullableAmount(nullable.TypeFrom(Amount(value)))
 }
 
 // NullableAmountFromPtr returns a nullable amount from a pointer
 // using nil as the null value.
-func NullableAmountFromPtr[T ~float32 | ~float64](ptr *T) NullableAmount {
+func NullableAmountFromPtr[T float64 | Amount](ptr *T) NullableAmount {
 	if ptr == nil {
 		return NullableAmount{}
 	}

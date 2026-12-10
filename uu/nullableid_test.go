@@ -78,6 +78,13 @@ func TestNullableIDFromString(t *testing.T) {
 		_, err := NullableIDFromString("")
 		require.Error(t, err, "should return error for empty string")
 	})
+
+	t.Run("custom string type", func(t *testing.T) {
+		type customString string
+		parsed, err := NullableIDFromString(customString("6ba7b810-9dad-11d1-80b4-00c04fd430c8"))
+		require.NoError(t, err)
+		require.Equal(t, NullableID(u), parsed)
+	})
 }
 
 func TestNullableIDFromStringOrNull(t *testing.T) {
@@ -131,6 +138,12 @@ func TestNullableIDFromStringOrNull(t *testing.T) {
 		parsed := NullableIDFromStringOrNull("invalid-uuid")
 		require.Equal(t, IDNull, parsed, "should return IDNull on error")
 		require.True(t, parsed.IsNull(), "should be null")
+	})
+
+	t.Run("custom string type", func(t *testing.T) {
+		type customString string
+		require.Equal(t, NullableID(u), NullableIDFromStringOrNull(customString("6ba7b810-9dad-11d1-80b4-00c04fd430c8")))
+		require.Equal(t, IDNull, NullableIDFromStringOrNull(customString("bad")))
 	})
 }
 

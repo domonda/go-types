@@ -155,6 +155,11 @@ func TestParseCurrencyAmount(t *testing.T) {
 		assert.NoError(t, err, "ParseCurrencyAmount(%#v, %#v)", str, 2)
 		assert.Equal(t, expected, result, "ParseCurrencyAmount(%#v, %#v)", str, 2)
 	}
+
+	type customString string
+	got, err := ParseCurrencyAmount(customString("EUR 12.34"), 2)
+	require.NoError(t, err)
+	assert.Equal(t, CurrencyAmount{Currency: EUR, Amount: 12.34}, got)
 }
 
 // TestCurrencyAmount_Constructors pins that every convenience constructor

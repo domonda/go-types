@@ -143,6 +143,15 @@ func TestIDSliceFromString_Null(t *testing.T) {
 			t.Errorf("IDSliceFromString(%q) = %s, want nil", str, got)
 		}
 	}
+
+	type customString string
+	got, err := IDSliceFromString(customString("[" + testIDA.String() + "," + testIDB.String() + "]"))
+	if err != nil {
+		t.Fatalf("IDSliceFromString(customString) returned %v", err)
+	}
+	if want := (IDSlice{testIDA, testIDB}); !reflect.DeepEqual(got, want) {
+		t.Errorf("IDSliceFromString(customString) = %v, want %v", got, want)
+	}
 }
 
 func TestIDSliceFromStrings_Error(t *testing.T) {

@@ -72,6 +72,13 @@ func TestNullableAddress_WhitespaceIsNull(t *testing.T) {
 			normalized, err = NormalizedNullableAddress(string(n))
 			require.NoError(t, err)
 			assert.Equal(t, AddressNull, normalized)
+			type customString string
+			normalized, err = NormalizedNullableAddress(customString(n))
+			require.NoError(t, err)
+			assert.Equal(t, AddressNull, normalized)
+			normalized, err = NormalizedNullableAddress(customString("User@Example.COM"))
+			require.NoError(t, err)
+			assert.Equal(t, NullableAddress("user@example.com"), normalized)
 			parsed, err := n.Parse()
 			require.NoError(t, err)
 			assert.Nil(t, parsed)

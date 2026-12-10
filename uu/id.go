@@ -286,7 +286,7 @@ func IDFromString[S ~string](str S) (ID, error) {
 	// Check string length upfront because IDFromBytes parses
 	// 16 bytes as binary representation, which is not valid for strings.
 	if len(str) < 22 {
-		return IDNil, fmt.Errorf("invalid UUID length %d: %q", len(str), str)
+		return IDNil, fmt.Errorf("invalid UUID length %d: %q", len(str), string(str))
 	}
 	// A specialized string implementation would not be faster
 	// because the Hex and Base64 parsing functions require []byte anyways

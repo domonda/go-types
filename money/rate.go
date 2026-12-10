@@ -24,13 +24,13 @@ type NullableRate = nullable.Type[Rate]
 
 // NullableRateFrom returns a not null nullable rate from a value
 // using the value as the non-null value.
-func NullableRateFrom[T ~float32 | ~float64](value T) NullableRate {
+func NullableRateFrom[T float64 | Rate](value T) NullableRate {
 	return NullableRate(nullable.TypeFrom(Rate(value)))
 }
 
 // NullableRateFromPtr returns a nullable rate from a pointer
 // using nil as the null value.
-func NullableRateFromPtr[T ~float32 | ~float64](ptr *T) NullableRate {
+func NullableRateFromPtr[T float64 | Rate](ptr *T) NullableRate {
 	if ptr == nil {
 		return NullableRate{}
 	}

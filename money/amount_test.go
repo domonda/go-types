@@ -110,6 +110,13 @@ func Test_ParseAmount(t *testing.T) {
 			t.Errorf("Parsed '%s' amount %f != %f", str, amount, refAmount)
 		}
 	}
+
+	type customString string
+	got, err := ParseAmount(customString("12.34"), 2)
+	require.NoError(t, err)
+	assert.Equal(t, Amount(12.34), got)
+	_, err = ParseAmount(customString("12.345"), 2)
+	assert.Error(t, err)
 }
 
 // TestParseAmount_acceptedDecimalsRejectNonFinite protects that passing
@@ -626,7 +633,6 @@ func TestNullableAmount(t *testing.T) {
 		assert.True(t, zero.IsNotNull(), "a zero amount is a valid amount, not NULL")
 		assert.Equal(t, Amount(0), zero.Get())
 		assert.Equal(t, Amount(12.34), NullableAmountFrom(Amount(12.34)).Get())
-		assert.Equal(t, Amount(1.5), NullableAmountFrom(float32(1.5)).Get())
 
 		assert.True(t, NullableAmountFromPtr[Amount](nil).IsNull())
 		assert.True(t, NullableAmountFromPtr[float64](nil).IsNull())

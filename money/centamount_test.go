@@ -62,6 +62,11 @@ func TestParseCentAmount(t *testing.T) {
 
 		_, err = ParseCentAmount("123.4", RoundHalfAwayFromZero, 0, 2)
 		assert.Error(t, err)
+
+		type customString string
+		parsed, err = ParseCentAmount(customString(" 12.34 "), RoundHalfAwayFromZero, 2)
+		require.NoError(t, err)
+		assert.Equal(t, CentAmount(1234), parsed)
 	})
 
 	t.Run("rounding mode is honored", func(t *testing.T) {

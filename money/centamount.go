@@ -45,13 +45,13 @@ type NullableCentAmount = nullable.Type[CentAmount]
 
 // NullableCentAmountFrom returns a not null nullable cent amount from a value
 // using the value as the non-null value.
-func NullableCentAmountFrom[T ~int | ~int8 | ~int16 | ~int32 | ~int64 | ~uint8 | ~uint16 | ~uint32](value T) NullableCentAmount {
+func NullableCentAmountFrom[T int | int8 | int16 | int32 | int64 | uint8 | uint16 | uint32 | CentAmount](value T) NullableCentAmount {
 	return NullableCentAmount(nullable.TypeFrom(CentAmount(value)))
 }
 
 // NullableCentAmountFromPtr returns a nullable cent amount from a pointer
 // using nil as the null value.
-func NullableCentAmountFromPtr[T ~int | ~int8 | ~int16 | ~int32 | ~int64 | ~uint8 | ~uint16 | ~uint32](ptr *T) NullableCentAmount {
+func NullableCentAmountFromPtr[T int | int8 | int16 | int32 | int64 | uint8 | uint16 | uint32 | CentAmount](ptr *T) NullableCentAmount {
 	if ptr == nil {
 		return NullableCentAmount{}
 	}

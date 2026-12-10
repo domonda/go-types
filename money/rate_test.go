@@ -70,6 +70,15 @@ func TestParseRate_errorQuotesOriginalInput(t *testing.T) {
 	_, err := ParseRate("abc %")
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), `"abc %"`)
+
+	type customString string
+	got, err := ParseRate(customString(" 19% "))
+	require.NoError(t, err)
+	assert.Equal(t, Rate(0.19), got)
+
+	_, err = ParseRate(customString("abc %"))
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), `"abc %"`)
 }
 
 // TestRate_UnmarshalJSON pins that JSON APIs may send a rate as a number,
@@ -165,7 +174,6 @@ func TestNullableRate(t *testing.T) {
 		assert.True(t, zero.IsNotNull(), "a zero rate is a valid rate, not NULL")
 		assert.Equal(t, Rate(0), zero.Get())
 		assert.Equal(t, Rate(0.19), NullableRateFrom(Rate(0.19)).Get())
-		assert.Equal(t, Rate(0.5), NullableRateFrom(float32(0.5)).Get())
 
 		assert.True(t, NullableRateFromPtr[Rate](nil).IsNull())
 		assert.True(t, NullableRateFromPtr[float64](nil).IsNull())
