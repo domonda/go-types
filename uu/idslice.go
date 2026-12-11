@@ -46,12 +46,12 @@ func IDSliceFromString[S ~string](str S) (IDSlice, error) {
 }
 
 // IDSliceFromStrings parses an IDSlice from strings
-func IDSliceFromStrings(strs []string) (IDSlice, error) {
+func IDSliceFromStrings[S ~string](strs []S) (IDSlice, error) {
 	if len(strs) == 0 {
 		return nil, nil
 	}
 	s := make(IDSlice, len(strs))
-	for i, str := range strs {
+	for i, str := range strutil.ConvertSlice[string](strs) {
 		var err error
 		s[i], err = IDFromString(str)
 		if err != nil {
@@ -63,7 +63,7 @@ func IDSliceFromStrings(strs []string) (IDSlice, error) {
 
 // IDSliceMustFromStrings parses an IDSlice from strings
 // and panics in case of an error.
-func IDSliceMustFromStrings(strs ...string) IDSlice {
+func IDSliceMustFromStrings[S ~string](strs ...S) IDSlice {
 	s, err := IDSliceFromStrings(strs)
 	if err != nil {
 		panic(err)

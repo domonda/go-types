@@ -176,6 +176,12 @@ func TestNormalizedAddressSet(t *testing.T) {
 	if got != nil {
 		t.Errorf("NormalizedAddressSet() of an invalid address = %s, want nil", got)
 	}
+
+	type customString string
+	got, err = NormalizedAddressSet(customString("A@Example.COM"), customString("a@example.com"))
+	if err != nil || !got.Equal(MakeAddressSet("a@example.com")) {
+		t.Errorf("NormalizedAddressSet(customString) = (%s, %v), want ({a@example.com}, nil)", got, err)
+	}
 }
 
 func TestNormalizedAddressPartSet(t *testing.T) {
@@ -195,6 +201,12 @@ func TestNormalizedAddressPartSet(t *testing.T) {
 	}
 	if got != nil {
 		t.Errorf("NormalizedAddressPartSet() of an invalid address = %s, want nil", got)
+	}
+
+	type customString string
+	got, err = NormalizedAddressPartSet(customString("Some Name <A@Example.COM>"), customString("a@example.com"))
+	if err != nil || !got.Equal(MakeAddressSet("a@example.com")) {
+		t.Errorf("NormalizedAddressPartSet(customString) = (%s, %v), want ({a@example.com}, nil)", got, err)
 	}
 }
 

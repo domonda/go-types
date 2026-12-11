@@ -34,9 +34,9 @@ func MakeIDSet(ids ...ID) IDSet {
 }
 
 // MakeIDSetFromStrings returns an IDSet with strs parsed as IDs
-func MakeIDSetFromStrings(strs []string) (IDSet, error) {
+func MakeIDSetFromStrings[S ~string](strs []S) (IDSet, error) {
 	s := make(IDSet)
-	for _, str := range strs {
+	for _, str := range strutil.ConvertSlice[string](strs) {
 		id, err := IDFromString(str)
 		if err != nil {
 			return nil, err
@@ -48,7 +48,7 @@ func MakeIDSetFromStrings(strs []string) (IDSet, error) {
 
 // MakeIDSetMustFromStrings returns an IDSet with the
 // passed strings as IDs or panics if there was an error.
-func MakeIDSetMustFromStrings(strs ...string) IDSet {
+func MakeIDSetMustFromStrings[S ~string](strs ...S) IDSet {
 	s, err := MakeIDSetFromStrings(strs)
 	if err != nil {
 		panic(err)

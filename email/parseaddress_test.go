@@ -1615,6 +1615,20 @@ func TestUniqueNormalizedAddressSlice(t *testing.T) {
 			assert.Equal(t, input, tt.addrs, "input slice modified")
 		})
 	}
+
+	type customString string
+	assert.Equal(t, []Address{"a@example.com", "b@example.com"}, UniqueNormalizedAddressSlice([]customString{"B@Example.COM", "Someone <a@example.com>"}))
+	assert.Equal(t, []Address{"a@example.com"}, FindAllAddresses(customString("contact a@example.com now")))
+	parsed, err := ParseAddress(customString("User <User@Example.COM>"))
+	require.NoError(t, err)
+	assert.Equal(t, "user@example.com", parsed.Address)
+	list, err := ParseAddressList(customString("a@example.com, b@example.com"))
+	require.NoError(t, err)
+	assert.Len(t, list, 2)
+	assert.Equal(t, []Address{"a@example.com", "b@example.com"}, SplitAddressList(customString("a@example.com, b@example.com")))
+	normList, err := NormalizeAddressList(customString("A@Example.COM, a@example.com"))
+	require.NoError(t, err)
+	assert.Equal(t, []string{"a@example.com"}, normList)
 }
 
 // TestParseAddressList_GarbageAfterAddress protects that unparsable text

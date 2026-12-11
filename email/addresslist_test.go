@@ -199,6 +199,10 @@ func TestAddressListJoin(t *testing.T) {
 			assert.Equal(t, tt.want, AddressListJoinStrings(strs...), "AddressListJoinStrings must behave like AddressListJoin")
 		})
 	}
+
+	type customString string
+	assert.Equal(t, AddressList("a@example.com, b@example.com"), AddressListJoin(customString("a@example.com"), customString(""), customString("b@example.com")))
+	assert.Equal(t, AddressList("a@example.com, b@example.com"), AddressListJoinStrings(customString("a@example.com"), customString("b@example.com")))
 }
 
 func TestAddressList_Append(t *testing.T) {

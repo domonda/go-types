@@ -2,6 +2,7 @@ package notnull
 
 import (
 	"github.com/domonda/go-types/internal"
+	"github.com/domonda/go-types/strutil"
 )
 
 // SplitArray splits an SQL or JSON array into its top level elements.
@@ -16,8 +17,8 @@ import (
 // A trailing comma announces an element that is not there and yields an
 // empty string as last element. PostgreSQL rejects such a literal, this
 // parser reports the announced element instead of dropping it silently.
-func SplitArray(array string) ([]string, error) {
-	s, err := internal.SplitArray(array)
+func SplitArray[S ~string](array S) ([]string, error) {
+	s, err := internal.SplitArray(string(array))
 	if err != nil {
 		return nil, err
 	}
@@ -48,8 +49,8 @@ func SplitArray(array string) ([]string, error) {
 //
 // Returns an error for a quoted element of a JSON array that is not a
 // valid JSON string, like one with an invalid escape sequence.
-func SplitArrayValues(array string) ([]string, error) {
-	s, err := internal.SplitArrayValues(array)
+func SplitArrayValues[S ~string](array S) ([]string, error) {
+	s, err := internal.SplitArrayValues(string(array))
 	if err != nil {
 		return nil, err
 	}
@@ -68,9 +69,9 @@ func SplitArrayValues(array string) ([]string, error) {
 // understood by PostgreSQL and array-compatible databases such as
 // CockroachDB and YugabyteDB; databases without a native array type
 // (MySQL, MariaDB, SQLite, SQL Server, Oracle) are not supported.
-func SQLArrayLiteral(s []string) string {
+func SQLArrayLiteral[S ~string](s []S) string {
 	if len(s) == 0 {
 		return `{}`
 	}
-	return internal.SQLArrayLiteral(s)
+	return internal.SQLArrayLiteral(strutil.ConvertSlice[string](s))
 }

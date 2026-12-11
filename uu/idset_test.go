@@ -88,6 +88,18 @@ func TestMakeIDSetFromStrings(t *testing.T) {
 	if got != nil {
 		t.Errorf("MakeIDSetFromStrings() of an invalid string = %s, want nil", got)
 	}
+
+	type customString string
+	got, err = MakeIDSetFromStrings([]customString{customString(testIDA.String()), customString(testIDB.String())})
+	if err != nil {
+		t.Fatalf("MakeIDSetFromStrings(customString) returned %v", err)
+	}
+	if want := MakeIDSet(testIDA, testIDB); !got.Equal(want) {
+		t.Errorf("MakeIDSetFromStrings(customString) = %s, want %s", got, want)
+	}
+	if got := MakeIDSetMustFromStrings(customString(testIDA.String()), customString(testIDB.String())); !got.Equal(MakeIDSet(testIDA, testIDB)) {
+		t.Errorf("MakeIDSetMustFromStrings(customString) = %s, want %s", got, MakeIDSet(testIDA, testIDB))
+	}
 }
 
 func TestMakeIDSetMustFromStrings(t *testing.T) {

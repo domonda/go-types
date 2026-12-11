@@ -142,9 +142,9 @@ func sanitizeRune(r rune) rune {
 // email addresses without name part in the passed text.
 // The addresses are not normalized and returned
 // in the order they were found in the text.
-func FindAllAddresses(text string) []Address {
-	text = sanitizeAddr(text)
-	found := AddressRegexp.FindAllString(text, -1)
+func FindAllAddresses[S ~string](text S) []Address {
+	s := sanitizeAddr(string(text))
+	found := AddressRegexp.FindAllString(s, -1)
 	return *(*[]Address)(unsafe.Pointer(&found)) //#nosec G103 -- unsafe OK
 }
 
@@ -154,9 +154,9 @@ func FindAllAddresses(text string) []Address {
 // Addresses that can't be parsed are skipped.
 // Returns nil if there is no valid address.
 // The passed slice is not modified.
-func UniqueNormalizedAddressSlice(addrs []Address) []Address {
+func UniqueNormalizedAddressSlice[S ~string](addrs []S) []Address {
 	unique := make(map[Address]struct{}, len(addrs))
-	for _, addr := range addrs {
+	for _, addr := range strutil.ConvertSlice[Address](addrs) {
 		if norm, err := addr.AddressPart(); err == nil {
 			unique[norm] = struct{}{}
 		}
@@ -240,16 +240,16 @@ func UniqueNormalizedAddressSlice(addrs []Address) []Address {
 // "Mike (Sales)". A backslash escapes a parenthesis, so `\)` doesn't
 // end the comment. A comment after the address that isn't closed
 // is an error. Closed parentheses in an unquoted name stay in the name.
-func ParseAddress(addr string) (mailAddress *mail.Address, err error) {
-	addr = sanitizeAddr(addr)
+func ParseAddress[S ~string](addr S) (mailAddress *mail.Address, err error) {
+	s := sanitizeAddr(string(addr))
 
-	if addr == "" {
+	if s == "" {
 		return nil, errors.New("empty email address")
 	}
 
-	parsed, ok := parseAddress(addr)
-	if problem := singleAddressProblem(addr, parsed, ok); problem != "" {
-		return nil, errs.Errorf("%s: %s", problem, truncateForError(addr))
+	parsed, ok := parseAddress(s)
+	if problem := singleAddressProblem(s, parsed, ok); problem != "" {
+		return nil, errs.Errorf("%s: %s", problem, truncateForError(s))
 	}
 	return parsed.addr, nil
 }
@@ -926,8 +926,8 @@ func truncateForError(s string) string {
 // like the one of `Support, "x\" <a@b.com>, y" <c@d.com>`.
 // Every entry is parsed within its end, so that parsing takes time linear
 // in the length of the list.
-func ParseAddressList(list string) (addrs []*mail.Address, err error) {
-	return parseAddressList(sanitizeAddr(list), nil)
+func ParseAddressList[S ~string](list S) (addrs []*mail.Address, err error) {
+	return parseAddressList(sanitizeAddr(string(list)), nil)
 }
 
 // parseAddressList is ParseAddressList for a list sanitized by sanitizeAddr.

@@ -22,7 +22,7 @@ var _ types.NormalizableValidator[AddressList] = AddressList("")
 // Returns an error if any address of the list can't be parsed.
 // An empty list (or an "undisclosed-recipients" placeholder)
 // returns nil without an error.
-func NormalizeAddressList(list string) (normalized []string, err error) {
+func NormalizeAddressList[S ~string](list S) (normalized []string, err error) {
 	addrs, err := ParseAddressList(list)
 	if err != nil {
 		return nil, err
@@ -58,27 +58,11 @@ func NormalizeAddressList(list string) (normalized []string, err error) {
 // of the module.
 type AddressList string
 
-// AddressListJoin creates an AddressList by joining multiple Address values
+// AddressListJoin creates an AddressList by joining multiple address values
 // with comma separators. Empty addresses are skipped.
-func AddressListJoin(addrs ...Address) AddressList {
+func AddressListJoin[S ~string](addrs ...S) AddressList {
 	var b strings.Builder
-	for _, addr := range addrs {
-		if len(addr) == 0 {
-			continue
-		}
-		if b.Len() > 0 {
-			b.WriteString(", ")
-		}
-		b.WriteString(string(addr))
-	}
-	return AddressList(b.String())
-}
-
-// AddressListJoinStrings creates an AddressList by joining multiple string values
-// with comma separators. Empty strings are skipped.
-func AddressListJoinStrings(addrs ...string) AddressList {
-	var b strings.Builder
-	for _, addr := range addrs {
+	for _, addr := range strutil.ConvertSlice[string](addrs) {
 		if len(addr) == 0 {
 			continue
 		}
@@ -88,6 +72,12 @@ func AddressListJoinStrings(addrs ...string) AddressList {
 		b.WriteString(addr)
 	}
 	return AddressList(b.String())
+}
+
+// AddressListJoinStrings creates an AddressList by joining multiple string values
+// with comma separators. Empty strings are skipped.
+func AddressListJoinStrings[S ~string](addrs ...S) AddressList {
+	return AddressListJoin(addrs...)
 }
 
 // Append adds additional addresses to the AddressList.

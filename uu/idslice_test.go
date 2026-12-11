@@ -66,9 +66,15 @@ func TestIDSlice(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Nil(t, got)
 
-	got, err = IDSliceFromStrings(nil)
+	got, err = IDSliceFromStrings[string](nil)
 	assert.NoError(t, err)
 	assert.Nil(t, got)
+
+	type customString string
+	got, err = IDSliceFromStrings([]customString{customString(testIDA.String()), customString(testIDB.String())})
+	assert.NoError(t, err)
+	assert.Equal(t, IDSlice{testIDA, testIDB}, got)
+	assert.Equal(t, IDSlice{testIDA, testIDB}, IDSliceMustFromStrings(customString(testIDA.String()), customString(testIDB.String())))
 }
 
 func TestIDSlice_Value(t *testing.T) {

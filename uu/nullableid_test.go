@@ -235,6 +235,21 @@ func TestNullableIDFromPtr(t *testing.T) {
 		require.True(t, parsed.IsNull(), "should be null")
 	})
 
+	t.Run("custom ~[16]byte and ~[]byte types", func(t *testing.T) {
+		type customUUID [16]byte
+		type customBytes []byte
+		type customString string
+
+		cid := customUUID(u)
+		got, err := NullableIDFromBytes(customBytes(u.String()))
+		require.NoError(t, err)
+		require.Equal(t, NullableID(u), got)
+
+		require.Equal(t, NullableID(u), NullableIDMust(customString(u.String())))
+		require.Equal(t, NullableID(u), NullableIDMust(customBytes(u.String())))
+		require.Equal(t, NullableID(u), NullableIDMust(cid))
+	})
+
 	t.Run("pointer to Nil UUID becomes null", func(t *testing.T) {
 		nilUUID := IDNil
 		parsed := NullableIDFromPtr(&nilUUID)

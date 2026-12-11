@@ -158,45 +158,16 @@ func NullableIDFromAny(val any) (NullableID, error) {
 //
 // The Nil UUID "00000000-0000-0000-0000-000000000000" is interpreted as NULL.
 func NullableIDMust[T IDSource](val T) NullableID {
-	switch x := any(val).(type) {
-	case string:
-		id, err := NullableIDFromString(x)
-		if err != nil {
-			panic(err)
-		}
-		if err := id.Validate(); err != nil {
-			panic(err)
-		}
-		return id
-	case []byte:
-		id, err := NullableIDFromBytes(x)
-		if err != nil {
-			panic(err)
-		}
-		if err := id.Validate(); err != nil {
-			panic(err)
-		}
-		return id
-	case ID:
-		// Validated as NullableID like by NullableIDFromAny,
-		// so that the Nil UUID gives IDNull
-		if err := NullableID(x).Validate(); err != nil {
-			panic(err)
-		}
-		return NullableID(x)
-	case NullableID:
-		if err := x.Validate(); err != nil {
-			panic(err)
-		}
-		return x
-	case [16]byte:
-		if err := NullableID(x).Validate(); err != nil {
-			panic(err)
-		}
-		return NullableID(x)
-	default:
-		panic(fmt.Errorf("uu.NullableIDMust type not supported: %T", val))
+	id, err := parseIDSource(val)
+	if err != nil {
+		panic(err)
 	}
+	// Validated as NullableID like by NullableIDFromAny,
+	// so that the Nil UUID gives IDNull
+	if err := NullableID(id).Validate(); err != nil {
+		panic(err)
+	}
+	return NullableID(id)
 }
 
 // Version returns algorithm version used to generate UUID.

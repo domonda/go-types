@@ -1193,6 +1193,25 @@ func TestIDFromPtr(t *testing.T) {
 	require.Equal(t, id, IDFromPtr(&id, def))
 	require.Equal(t, def, IDFromPtr(nil, def), "nil pointer returns default")
 	require.Equal(t, IDNil, IDFromPtr(nil, IDNil))
+
+	// IDFromBytes / IDFromBytesOrNil / IDFrom / IDMust with custom ~[]byte, ~string, ~[16]byte types
+	type customUUID [16]byte
+	type customBytes []byte
+	type customString string
+	cid := customUUID(id)
+
+	got, err := IDFromBytes(customBytes(id.String()))
+	require.NoError(t, err)
+	require.Equal(t, id, got)
+	require.Equal(t, id, IDFromBytesOrNil(customBytes(id.String())))
+	require.Equal(t, IDNil, IDFromBytesOrNil(customBytes("bad")))
+
+	require.Equal(t, id, IDFrom(customString(id.String())))
+	require.Equal(t, id, IDFrom(customBytes(id.String())))
+	require.Equal(t, id, IDFrom(cid))
+	require.Equal(t, id, IDMust(customString(id.String())))
+	require.Equal(t, id, IDMust(customBytes(id.String())))
+	require.Equal(t, id, IDMust(cid))
 }
 
 func TestIDFromAny(t *testing.T) {

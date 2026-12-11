@@ -15,6 +15,7 @@ import (
 	"github.com/domonda/go-types/internal"
 	"github.com/domonda/go-types/mapset"
 	"github.com/domonda/go-types/notnull"
+	"github.com/domonda/go-types/strutil"
 )
 
 // AddressSet is a set of unique email addresses.
@@ -49,9 +50,9 @@ func MakeAddressSet(addrs ...Address) AddressSet {
 
 // NormalizedAddressSet returns an AddressSet containing the normalized
 // form of the passed addresses, or an error if any address is invalid.
-func NormalizedAddressSet(addrs ...Address) (AddressSet, error) {
+func NormalizedAddressSet[S ~string](addrs ...S) (AddressSet, error) {
 	set := make(AddressSet, len(addrs))
-	for _, addr := range addrs {
+	for _, addr := range strutil.ConvertSlice[Address](addrs) {
 		norm, err := addr.Normalized()
 		if err != nil {
 			return nil, err
@@ -64,9 +65,9 @@ func NormalizedAddressSet(addrs ...Address) (AddressSet, error) {
 // NormalizedAddressPartSet returns an AddressSet containing the normalized
 // address parts (without name part) of the passed addresses,
 // or an error if any address is invalid.
-func NormalizedAddressPartSet(addrs ...Address) (AddressSet, error) {
+func NormalizedAddressPartSet[S ~string](addrs ...S) (AddressSet, error) {
 	set := make(AddressSet, len(addrs))
-	for _, addr := range addrs {
+	for _, addr := range strutil.ConvertSlice[Address](addrs) {
 		norm, err := addr.AddressPart()
 		if err != nil {
 			return nil, err
