@@ -156,15 +156,18 @@ single bad record does not break a query or decode:
 - **Exceptions:**
   - `date.Date` and `date.NullableDate` fully normalize on SQL `Scan` and
     `Value` because a database date column is not free text; a `time.Time` from
-    the driver is converted with `OfTime` (already `YYYY-MM-DD`). Across **all**
-    formats (SQL, JSON, XML, `MarshalText`, and `ScanString`), zero dates such
-    as `0001-01-01`, `0000-00-00`, and `01.01.0001` are treated as blank/null.
+    the driver is converted with `OfTime` (already `YYYY-MM-DD`). Across SQL,
+    JSON, XML, `MarshalText`, and `ScanString(s, false)` (plus
+    `NullableDate.ScanString(s, true)`), zero dates such as `0001-01-01`,
+    `0000-00-00`, and `01.01.0001` are treated as blank/null; `Date.ScanString(s, true)`
+    rejects zero dates with an error.
   - `uu.ID` and `uu.NullableID` are stored as 16-byte binary values and always
     round-trip in canonical UUID form.
-  - When writing `email.Address`, `email.AddressList`, or `email.AddressSet`
-    (`Value`/`MarshalText`), values containing unsafe control characters (other
-    than `\t`), bidi overrides/isolates, or invalid UTF-8 are normalized—or have
-    those runes stripped if invalid.
+  - When writing `email.Address`, `email.NullableAddress`, or `email.AddressList`
+    (`Value`/`MarshalJSON`/`MarshalText`), `email.NullableAddressList.Value`, or
+    `email.AddressSet` (`Value`/`MarshalText`), values containing unsafe control
+    characters (other than `\t`), bidi overrides/isolates, or invalid UTF-8 are
+    normalized—or have those runes stripped if invalid.
 
 An invalid value is written back after cleanup rather than rejected by `Value`.
 Call `Normalized()` (or `ScanString(s, true)`) when you need the canonical form.
@@ -199,9 +202,10 @@ a trim-only type. For uppercasing types (`bank.IBAN`, `bank.BIC`, `vat.ID`,
 | JSON number, SQL integer | error                                     | —                                   |
 
 For `date.Date` and `date.NullableDate`, SQL `Scan` and `Value` normalize text
-to `YYYY-MM-DD`, and every format (SQL, JSON, XML, `MarshalText`, and
-`ScanString`) treats zero dates (`0001-01-01`, `0000-00-00`, `01.01.0001`, etc.)
-as blank (`""` / `Null`). A `time.Time` from a SQL driver is converted with
+to `YYYY-MM-DD`, and SQL, JSON, XML, `MarshalText`, and `ScanString(s, false)`
+(plus `NullableDate.ScanString(s, true)`) treat zero dates (`0001-01-01`,
+`0000-00-00`, `01.01.0001`, etc.) as blank (`""` / `Null`); `Date.ScanString(s, true)`
+rejects them with an error. A `time.Time` from a SQL driver is converted with
 `OfTime`, with the zero `time.Time` stored as `""`. `date.YearMonth` and
 `date.YearQuarter` likewise convert a `time.Time` from SQL to its month or
 quarter, but keep zero period strings such as `"0001-01"` or `"0001-Q1"` as

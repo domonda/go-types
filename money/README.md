@@ -206,14 +206,14 @@ Fund codes like `BOV` and `CHE`, precious metals like `XAU`, bond units, `XSU`, 
 
 1. A symbol, case-sensitive: `€`, `$`, `US$`, `A$`, `Can$`, `C$`, `HK$`, `NZ$`, `S$`, `£`, `GB£`, `₣`, `Ft`, `kn`, `¥`.
 2. For more than 3 characters, case-insensitive: the English name of `EnglishName` (`"Canada Dollar"`) or the ISO 4217 name of two or more words (`"Canadian Dollar"`, `"Pound Sterling"`, `"Egyptian Pound"`).
-3. For more than 3 characters, a guess by currency unit word (optionally qualified by its country or ISO code):
+3. For more than 3 characters, a guess by currency unit word (optionally qualified by its country):
 
-   | Currency | Accepted unit words | Accepted country / code qualifiers |
+   | Currency | Accepted unit words | Accepted country qualifiers |
    |---|---|---|
    | `EUR` | `EUR`, `Euro`, `Euros` (whole words only—not `TEUR` or `Amateur`) | — |
-   | `CHF` | `Franc`, `Francs`, `Franken` | `Swiss`, `Schweizer`, `Schweitzer`, `Schweizerische(r/n)`, `suisse(s)`, `CHF` |
-   | `GBP` | `Pound`, `Pounds`, `Pfund`, `Sterling` | `British`, `Great British`, `livre(s)`, `GBP` |
-   | `USD` | `Dollar`, `Dollars` | `US`, `USA` (`"U.S."`, `"US-Dollar"`), `United States`, `USD` |
+   | `CHF` | `CHF`, `Franc`, `Francs`, `Franken` | `Swiss`, `Schweizer`, `Schweitzer`, `Schweizerische(r/n)`, `suisse(s)` |
+   | `GBP` | `GBP`, `Pound`, `Pounds`, `Pfund`, `Sterling` | `British`, `Great British`, `livre(s)` |
+   | `USD` | `USD`, `Dollar`, `Dollars` | `US`, `USA` (`"U.S."`, `"US-Dollar"`), `United States` |
 
    A unit qualified with anything else is an error (`"American Dollar"`, `"Franc CFA"`), as is a country without a unit (`"Made in USA"`, `"Credit Suisse"`).
 4. A valid code in any letter case: `"eur"`.

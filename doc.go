@@ -15,8 +15,8 @@
 //     recursive reflection-based validation.
 //   - [Normalizable] / [NormalizableValidator]: interfaces for one
 //     canonical form via Normalized. SQL, JSON, and XML reading and
-//     writing do not call it, except date.Date and date.NullableDate on SQL
-//     and ScanString(s, true).
+//     writing do not call it (except date.Date and date.NullableDate on SQL);
+//     ScanString(s, true) calls it on types that implement it.
 //   - [FromPtr], [FromPtrOr]: generic pointer helpers.
 //   - [Yield], [Yield2], [YieldErr], [Seq2NilError]: adapters for the
 //     iter package introduced in Go 1.23.
@@ -76,8 +76,9 @@
 // because the zero value of the wrapped type is valid.
 // SQL is supported via [database/sql.Scanner] and
 // [database/sql/driver.Valuer]. JSON is supported via
-// [encoding/json.Marshaler] and [encoding/json.Unmarshaler], and XML via
-// [encoding.TextMarshaler], [encoding/xml.MarshalerAttr],
+// [encoding/json.Marshaler]/[encoding/json.Unmarshaler],
+// [encoding.TextMarshaler]/[encoding.TextUnmarshaler], or native Go encoding,
+// and XML via [encoding.TextMarshaler], [encoding/xml.MarshalerAttr],
 // [encoding/xml.Unmarshaler], and [encoding/xml.UnmarshalerAttr]. Many types
 // also provide a JSONSchema method compatible with
 // github.com/invopop/jsonschema.

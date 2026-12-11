@@ -32,8 +32,8 @@ as different countries.
 | `ValidAndNormalized() bool` | `types.NormalizableValidator[T]` | Is the value valid and already canonical? |
 
 `types.NormalizableValidator[T]` combines `Validator`, `Normalizable[T]`, and
-`ValidAndNormalized`. All 21 normalizing domain types assert it at compile
-time: `bank.IBAN`, `bank.NullableIBAN`, `bank.BIC`, `bank.NullableBIC`,
+`ValidAndNormalized`. These 21 normalizing domain types assert it at compile
+time (all except `email.NullableAddressList`, which has no `Valid()` method): `bank.IBAN`, `bank.NullableIBAN`, `bank.BIC`, `bank.NullableBIC`,
 `country.Code`, `country.NullableCode`, `date.Date`, `date.NullableDate`,
 `date.YearMonth`, `date.NullableYearMonth`, `date.YearQuarter`,
 `date.NullableYearQuarter`, `email.Address`, `email.NullableAddress`,

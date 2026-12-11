@@ -314,7 +314,7 @@ These plug dates into the [`strfmt`](../strfmt/README.md) package, which calls `
 
 ## Serialization
 
-`Date` and `NullableDate` fully normalize on SQL `Scan` and `Value`, and convert zero dates (`"0001-01-01"`, `"0000-00-00"`, `"01.01.0001"`, etc.) to blank (`""` / `Null`) across **all** formats (SQL, JSON, XML, `MarshalText`, and `ScanString`). Non-zero dates in JSON, XML, and `MarshalText` are only trimmed. `YearMonth` trims on every path and `YearQuarter` trims and uppercases on every path; both keep zero periods (`"0001-01"`, `"0001-Q1"`) as text. `fmt` prints the stored text.
+`Date` and `NullableDate` fully normalize on SQL `Scan` and `Value`, and convert zero dates (`"0001-01-01"`, `"0000-00-00"`, `"01.01.0001"`, etc.) to blank (`""` / `Null`) across SQL, JSON, XML, `MarshalText`, and `ScanString(s, false)` (plus `NullableDate.ScanString(s, true)`); `Date.ScanString(s, true)` rejects zero dates with an error. Non-zero dates in JSON, XML, and `MarshalText` are only trimmed. `YearMonth` trims on every path and `YearQuarter` trims and uppercases on every path; both keep zero periods (`"0001-01"`, `"0001-Q1"`) as text. `fmt` prints the stored text.
 
 | Value                                              | SQL `Value()`                              | JSON (`json.Marshal`)         | `MarshalText`, XML | `fmt`          |
 |----------------------------------------------------|--------------------------------------------|-------------------------------|--------------------|----------------|
