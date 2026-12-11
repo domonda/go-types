@@ -463,3 +463,8 @@ func TestCurrencyAmount_ScanStringMinorUnitsWithComma(t *testing.T) {
 		assert.Error(t, ca.ScanString(source, true), "ScanString(%q) of a currency without three decimals", source)
 	}
 }
+
+func TestSplitWrittenCurrencyAmount_Empty(t *testing.T) {
+	_, _, ok := splitWrittenCurrencyAmount("   ")
+	assert.False(t, ok)
+}

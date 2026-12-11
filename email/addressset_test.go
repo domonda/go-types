@@ -792,3 +792,23 @@ func TestAddressSet_UnmarshalJSONShapes(t *testing.T) {
 		assert.Error(t, json.Unmarshal([]byte(data), &set), data)
 	}
 }
+
+func TestAddressSet_EdgeCases(t *testing.T) {
+	// NormalizedAddressList propagates validation errors.
+	_, err := MakeAddressSet("not-an-address").NormalizedAddressList()
+	assert.Error(t, err)
+
+	// Open quote and open comment in an entry are detected when marshaling text.
+	_, err = MakeAddressSet(`"unclosed <a@example.com>`, "b@example.com").MarshalText()
+	assert.ErrorContains(t, err, "would not read back")
+
+	_, err = MakeAddressSet(`(unclosed <a@example.com>`, "b@example.com").MarshalText()
+	assert.ErrorContains(t, err, "would not read back")
+
+	// Custom ~string error paths for generic set constructors.
+	type customString string
+	_, err = NormalizedAddressSet(customString("not-an-address"))
+	assert.Error(t, err)
+	_, err = NormalizedAddressPartSet(customString("not-an-address"))
+	assert.Error(t, err)
+}

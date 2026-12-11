@@ -1061,6 +1061,12 @@ func BenchmarkAmount_RoundToCents(b *testing.B) {
 	}
 }
 
+func TestAmount_CentsNonFinite(t *testing.T) {
+	// Non-finite amounts fall back to math.Round conversion without panicking.
+	_ = Amount(math.NaN()).Cents()
+	_ = Amount(math.Inf(1)).Cents()
+}
+
 func BenchmarkAmount_String(b *testing.B) {
 	b.ReportAllocs()
 	i := 0

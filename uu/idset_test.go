@@ -100,6 +100,10 @@ func TestMakeIDSetFromStrings(t *testing.T) {
 	if got := MakeIDSetMustFromStrings(customString(testIDA.String()), customString(testIDB.String())); !got.Equal(MakeIDSet(testIDA, testIDB)) {
 		t.Errorf("MakeIDSetMustFromStrings(customString) = %s, want %s", got, MakeIDSet(testIDA, testIDB))
 	}
+	got, err = MakeIDSetFromStrings([]customString{customString(testIDA.String()), "not-an-uuid"})
+	if err == nil || got != nil {
+		t.Errorf("MakeIDSetFromStrings(invalid customString) = (%v, %v), want (nil, error)", got, err)
+	}
 }
 
 func TestMakeIDSetMustFromStrings(t *testing.T) {
@@ -115,6 +119,16 @@ func TestMakeIDSetMustFromStrings(t *testing.T) {
 			}
 		}()
 		MakeIDSetMustFromStrings("not-an-uuid")
+	})
+
+	t.Run("panics on an invalid customString", func(t *testing.T) {
+		type customString string
+		defer func() {
+			if recover() == nil {
+				t.Error("MakeIDSetMustFromStrings of an invalid customString did not panic")
+			}
+		}()
+		MakeIDSetMustFromStrings(customString("not-an-uuid"))
 	})
 }
 

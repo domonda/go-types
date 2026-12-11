@@ -345,3 +345,9 @@ func TestNullableAddressList_UnmarshalText(t *testing.T) {
 func TestNullableAddressList_MarshalXMLAttr(t *testing.T) {
 	xmlattrtest.NilPointer(t, NullableAddressList(""), NullableAddressList(`A@Example.com, "Doe, John" <john@example.com>`))
 }
+
+func TestNullableAddressList_SplitNormalized(t *testing.T) {
+	got, err := NullableAddressList("A@Example.com, Bob <BOB@example.com>").SplitNormalized()
+	require.NoError(t, err)
+	assert.Equal(t, []Address{"a@example.com", `"Bob" <bob@example.com>`}, got)
+}

@@ -2055,3 +2055,26 @@ func textAddresses(text string) []string {
 	slices.Sort(addrs)
 	return slices.Compact(addrs)
 }
+
+func TestTruncateForError_UTF8Boundary(t *testing.T) {
+	// Place a 2-byte rune straddling the 100-byte cut so truncateForError backs up.
+	input := strings.Repeat("a", 99) + "ä" + "bbb"
+	got := truncateForError(input)
+	assert.Equal(t, strings.Repeat("a", 99)+"…", got)
+	assert.True(t, utf8.ValidString(got))
+}
+
+func TestParseAddress_CustomStringEdgeCases(t *testing.T) {
+	type customString string
+
+	_, err := ParseAddress(customString("not-an-address"))
+	assert.Error(t, err)
+
+	_, err = ParseAddressList(customString("not-an-address"))
+	assert.Error(t, err)
+
+	assert.Nil(t, SplitAddressList(customString("")))
+
+	got := UniqueNormalizedAddressSlice([]customString(nil))
+	assert.Empty(t, got)
+}

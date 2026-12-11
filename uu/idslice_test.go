@@ -170,6 +170,12 @@ func TestIDSliceFromStrings_Error(t *testing.T) {
 	if got != nil {
 		t.Errorf("IDSliceFromStrings() of an invalid string = %s, want nil", got)
 	}
+
+	type customString string
+	got, err = IDSliceFromStrings([]customString{customString(testIDA.String()), "not-an-uuid"})
+	if err == nil || got != nil {
+		t.Errorf("IDSliceFromStrings(customString) = (%v, %v), want (nil, error)", got, err)
+	}
 }
 
 func TestIDSliceMustFromStrings_Panics(t *testing.T) {
@@ -179,6 +185,16 @@ func TestIDSliceMustFromStrings_Panics(t *testing.T) {
 		}
 	}()
 	IDSliceMustFromStrings("not-an-uuid")
+}
+
+func TestIDSliceMustFromStrings_CustomStringPanics(t *testing.T) {
+	type customString string
+	defer func() {
+		if recover() == nil {
+			t.Error("IDSliceMustFromStrings of an invalid customString did not panic")
+		}
+	}()
+	IDSliceMustFromStrings(customString("not-an-uuid"))
 }
 
 func TestIDSliceMust(t *testing.T) {

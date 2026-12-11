@@ -988,3 +988,7 @@ func TestNullableDate_ReadingAndWriting(t *testing.T) {
 		Nullable: true,
 	})
 }
+
+func TestNullableDate_NormalizedOrUnchanged_Invalid(t *testing.T) {
+	assert.Equal(t, NullableDate("not-a-date"), NullableDate("not-a-date").NormalizedOrUnchanged())
+}

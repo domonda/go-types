@@ -405,12 +405,10 @@ func parseIDSource[T IDSource](val T) (ID, error) {
 			return IDFromString(v.String())
 		case reflect.Slice:
 			return IDFromBytes(v.Bytes())
-		case reflect.Array:
+		default: // ~[16]byte
 			var id ID
 			reflect.Copy(reflect.ValueOf(&id).Elem(), v)
 			return id, nil
-		default:
-			return IDNil, fmt.Errorf("uu: unsupported IDSource type %T", val)
 		}
 	}
 }

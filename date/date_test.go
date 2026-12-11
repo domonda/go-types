@@ -1965,3 +1965,27 @@ func TestDate_ReadingAndWriting(t *testing.T) {
 		},
 	})
 }
+
+func TestFromUntilFromYearAndMonths_Invalid(t *testing.T) {
+	_, _, err := FromUntilFromYearAndMonths("bad", "1-3")
+	assert.Error(t, err)
+	_, _, err = FromUntilFromYearAndMonths("2024", "bad-3")
+	assert.Error(t, err)
+	_, _, err = FromUntilFromYearAndMonths("2024", "1-bad")
+	assert.Error(t, err)
+}
+
+func TestDate_SundayWeekBoundaries(t *testing.T) {
+	sunday := Date("2024-01-07")
+	assert.Equal(t, time.Sunday, sunday.Weekday())
+	assert.Equal(t, Date("2024-01-01"), sunday.BeginningOfWeek(time.Monday))
+	assert.Equal(t, Date("2024-01-01"), sunday.LastMonday())
+	assert.Equal(t, Date("2024-01-07"), sunday.NextSunday())
+}
+
+func TestDate_NormalizeInvalidMonthNameDay(t *testing.T) {
+	_, err := Normalize("Jan 99 2024")
+	assert.Error(t, err)
+	_, err = Normalize("99 Jan 2024")
+	assert.Error(t, err)
+}

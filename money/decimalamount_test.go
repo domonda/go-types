@@ -1908,3 +1908,55 @@ func BenchmarkDecimalAmount_Percentage(b *testing.B) {
 func TestDecimalAmount_MarshalXMLAttr(t *testing.T) {
 	xmlattrtest.NilPointer(t, DecimalAmount{}, NewDecimalAmount(-123456, 2))
 }
+
+func TestDecimalAmountFrom_AllConvertibleTypes(t *testing.T) {
+	assert.Equal(t, NewDecimalAmount(-42, 0), DecimalAmountFrom(int(-42)))
+	assert.Equal(t, NewDecimalAmount(-8, 0), DecimalAmountFrom(int8(-8)))
+	assert.Equal(t, NewDecimalAmount(-16, 0), DecimalAmountFrom(int16(-16)))
+	assert.Equal(t, NewDecimalAmount(-32, 0), DecimalAmountFrom(int32(-32)))
+	assert.Equal(t, NewDecimalAmount(-64, 0), DecimalAmountFrom(int64(-64)))
+	assert.Equal(t, NewDecimalAmount(42, 0), DecimalAmountFrom(uint(42)))
+	assert.Equal(t, NewDecimalAmount(8, 0), DecimalAmountFrom(uint8(8)))
+	assert.Equal(t, NewDecimalAmount(16, 0), DecimalAmountFrom(uint16(16)))
+	assert.Equal(t, NewDecimalAmount(32, 0), DecimalAmountFrom(uint32(32)))
+	assert.Equal(t, NewDecimalAmount(64, 0), DecimalAmountFrom(uint64(64)))
+	assert.True(t, DecimalAmountFrom(uint64(math.MaxUint64)).IsInf(1))
+	assert.Equal(t, "1.5", DecimalAmountFrom(float32(1.5)).String())
+	assert.Equal(t, "2.25", DecimalAmountFrom(float64(2.25)).String())
+	assert.Equal(t, "3.5", DecimalAmountFrom(Amount(3.5)).String())
+	assert.Equal(t, "0.19", DecimalAmountFrom(Rate(0.19)).String())
+}
+
+func TestParseDecimalAmount_IntegerOverflow(t *testing.T) {
+	// A 19-digit integer with no trailing zeros overflows int64 in strconv.ParseInt.
+	type customString string
+	_, err := ParseDecimalAmount("9999999999999999999")
+	assert.ErrorContains(t, err, "too large")
+	_, err = ParseDecimalAmount(customString("9999999999999999999"))
+	assert.ErrorContains(t, err, "too large")
+}
+
+func TestDecimalAmount_EdgeCases(t *testing.T) {
+	// CentAmount overflows when scaled to cents past MaxCentAmount.
+	huge := NewDecimalAmount(maxDecimalAmountCoefficient, 0)
+	_, err := huge.CentAmount(RoundHalfAwayFromZero)
+	assert.ErrorContains(t, err, "overflows")
+
+	// RoundToDecimals panics outside [0, MaxDecimalAmountScale] and overflows to ±Inf on padding.
+	assert.Panics(t, func() { NewDecimalAmount(1, 0).RoundToDecimals(-1, RoundHalfAwayFromZero) })
+	assert.Panics(t, func() { NewDecimalAmount(1, 0).RoundToDecimals(MaxDecimalAmountScale+1, RoundHalfAwayFromZero) })
+	assert.True(t, huge.RoundToDecimals(MaxDecimalAmountScale, RoundHalfAwayFromZero).IsInf(1))
+	assert.True(t, huge.Neg().RoundToDecimals(MaxDecimalAmountScale, RoundHalfAwayFromZero).IsInf(-1))
+
+	// FormatSep and Format handle non-finite values with space and %q verbs.
+	assert.Equal(t, "NaN", DecimalAmountNaN().FormatSep(',', '.'))
+	assert.Equal(t, "Inf", DecimalAmountInf(1).FormatSep(',', '.'))
+	assert.Equal(t, " Inf", fmt.Sprintf("% f", DecimalAmountInf(1)))
+	assert.Equal(t, `"NaN"`, fmt.Sprintf("%q", DecimalAmountNaN()))
+	assert.Equal(t, `"Inf"`, fmt.Sprintf("%q", DecimalAmountInf(1)))
+
+	// UnmarshalText returns an error and preserves the receiver on invalid input.
+	a := NewDecimalAmount(123, 2)
+	assert.Error(t, a.UnmarshalText([]byte("not-a-number")))
+	assert.Equal(t, NewDecimalAmount(123, 2), a)
+}

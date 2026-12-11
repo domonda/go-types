@@ -1050,6 +1050,17 @@ func BenchmarkCentAmount_DividedByRate(b *testing.B) {
 	}
 }
 
+func TestNullableCentAmountFrom_AllIntegerTypes(t *testing.T) {
+	assert.Equal(t, NullableCentAmountFrom(CentAmount(-1)), NullableCentAmountFrom(int(-1)))
+	assert.Equal(t, NullableCentAmountFrom(CentAmount(-8)), NullableCentAmountFrom(int8(-8)))
+	assert.Equal(t, NullableCentAmountFrom(CentAmount(-16)), NullableCentAmountFrom(int16(-16)))
+	assert.Equal(t, NullableCentAmountFrom(CentAmount(-32)), NullableCentAmountFrom(int32(-32)))
+	assert.Equal(t, NullableCentAmountFrom(CentAmount(64)), NullableCentAmountFrom(int64(64)))
+	assert.Equal(t, NullableCentAmountFrom(CentAmount(8)), NullableCentAmountFrom(uint8(8)))
+	assert.Equal(t, NullableCentAmountFrom(CentAmount(16)), NullableCentAmountFrom(uint16(16)))
+	assert.Equal(t, NullableCentAmountFrom(CentAmount(32)), NullableCentAmountFrom(uint32(32)))
+}
+
 func BenchmarkCentAmount_Percentage(b *testing.B) {
 	i := 0
 	for b.Loop() {

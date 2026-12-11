@@ -92,7 +92,12 @@ func Test_SQLArrayLiteral(t *testing.T) {
 	parts, err := SplitArray(customString(`{"a","b"}`))
 	require.NoError(t, err)
 	assert.Equal(t, []string{`"a"`, `"b"`}, parts)
+	_, err = SplitArray(customString("not-an-array"))
+	assert.Error(t, err)
+
 	vals, err := SplitArrayValues(customString(`{"a","b"}`))
 	require.NoError(t, err)
 	assert.Equal(t, []string{"a", "b"}, vals)
+	_, err = SplitArrayValues(customString("not-an-array"))
+	assert.Error(t, err)
 }

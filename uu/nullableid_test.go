@@ -248,6 +248,10 @@ func TestNullableIDFromPtr(t *testing.T) {
 		require.Equal(t, NullableID(u), NullableIDMust(customString(u.String())))
 		require.Equal(t, NullableID(u), NullableIDMust(customBytes(u.String())))
 		require.Equal(t, NullableID(u), NullableIDMust(cid))
+		require.Equal(t, IDNull, NullableIDMust(customUUID{}))
+		require.Equal(t, IDNull, NullableIDMust(customString(IDNil.String())))
+		require.Panics(t, func() { NullableIDMust(customString("not-a-uuid")) })
+		require.Panics(t, func() { NullableIDMust(customBytes("not-a-uuid")) })
 	})
 
 	t.Run("pointer to Nil UUID becomes null", func(t *testing.T) {

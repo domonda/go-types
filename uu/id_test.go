@@ -1355,3 +1355,26 @@ func TestIDFromString_InvalidEncodings(t *testing.T) {
 func TestID_MarshalXMLAttr(t *testing.T) {
 	xmlattrtest.NilPointer(t, IDNil, IDMustFromString("6ba7b810-9dad-11d1-80b4-00c04fd430c8"))
 }
+
+func TestID_UnmarshalText_InvalidContent(t *testing.T) {
+	// Text of at least 22 bytes passes the length guard and must still
+	// fail when the encoded UUID content is invalid.
+	var id ID
+	err := id.UnmarshalText([]byte("xba7b810-9dad-11d1-80b4-00c04fd430c8"))
+	require.Error(t, err)
+	require.Equal(t, IDNil, id)
+}
+
+func TestIDFrom_CustomTypesEdgeCases(t *testing.T) {
+	type customString string
+	type customBytes []byte
+	type customUUID [16]byte
+
+	require.Equal(t, IDNil, IDFrom(customString("not-a-uuid")))
+	require.Equal(t, IDNil, IDFrom(customBytes("not-a-uuid")))
+	require.Equal(t, IDNil, IDFrom(customUUID{}))
+
+	require.Panics(t, func() { IDMust(customString("not-a-uuid")) })
+	require.Panics(t, func() { IDMust(customBytes("not-a-uuid")) })
+	require.Panics(t, func() { IDMust(customUUID{}) })
+}

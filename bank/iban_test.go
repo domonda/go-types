@@ -413,6 +413,12 @@ func TestIBAN_BankAndAccountNumbers_Countries(t *testing.T) {
 		_, _, err := iban.BankAndAccountNumbers()
 		require.ErrorContains(t, err, "can't extract")
 	})
+	t.Run("short IBAN guards", func(t *testing.T) {
+		for code, fn := range getBankAndAccountNumbers {
+			_, _, err := fn(string(code) + "00")
+			require.ErrorContains(t, err, "IBAN too short", "country %s", code)
+		}
+	})
 }
 
 func TestIBAN_isCheckSumValid(t *testing.T) {
