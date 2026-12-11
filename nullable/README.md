@@ -161,8 +161,8 @@ None of the array types has JSON methods. `encoding/json` encodes them as plain 
 
 | Function                  | Description                                        |
 |---------------------------|----------------------------------------------------|
-| `SplitArray(array)`       | Splits an SQL or JSON array literal into its top level elements and leaves quoted elements quoted. `{}`, `[]`, `null` and `NULL` return nil. An unquoted SQL `NULL` element is returned as `NULL`. A trailing comma yields an empty last element. |
-| `SplitArrayValues(array)` | Like `SplitArray`, but returns the value of quoted elements with quotes and escapes removed. Every SQL element is unescaped, in a JSON array only quoted strings are. A quoted `"NULL"` and an unquoted `NULL` both return `NULL`. |
+| `SplitArray(array)`       | Splits a PostgreSQL (`{"a","b"}`) or JSON (`["a","b"]`) array literal into its top level elements and leaves quoted elements quoted. `{}`, `[]`, `null` and `NULL` return nil. An unquoted PostgreSQL `NULL` element is returned as `NULL`. A trailing comma yields an empty last element. |
+| `SplitArrayValues(array)` | Like `SplitArray`, but returns the value of quoted elements with quotes and escapes removed. Every PostgreSQL array element is unescaped, in a JSON array only quoted strings are. A quoted `"NULL"` and an unquoted `NULL` both return `NULL`. |
 | `SQLArrayLiteral(strs)`   | Joins `strs` as a quoted PostgreSQL array literal like `{"a","b"}`. nil returns `NULL`, an empty slice `{}`. |
 
 `Value` and `Scan` use the [PostgreSQL array text format](https://www.postgresql.org/docs/current/arrays.html), which PostgreSQL, CockroachDB and YugabyteDB understand. Databases without array types, like MySQL, MariaDB, SQLite, SQL Server and Oracle, are not supported.
