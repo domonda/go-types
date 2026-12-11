@@ -7,7 +7,7 @@ Releases are numbered like the `VERSION` file and the git tags, without the
 `v` prefix; the entry from before the first version is dated.
 See [TODOS.md](./TODOS.md) for what still blocks a `v1.0.0` cut.
 
-## [Unreleased]
+## [1.0.0-beta.4] - 2026-12-11
 
 ### Fixed
 
