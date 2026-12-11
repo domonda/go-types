@@ -644,6 +644,13 @@ func TestNullableAmount(t *testing.T) {
 
 		f := 56.78
 		assert.Equal(t, Amount(56.78), NullableAmountFromPtr(&f).Get())
+
+		// An untyped whole-number constant defaults to int during type
+		// inference, so int must be in the type set for this to compile.
+		assert.Equal(t, Amount(50), NullableAmountFrom(50).Get())
+		i := 7
+		assert.Equal(t, Amount(7), NullableAmountFromPtr(&i).Get())
+		assert.True(t, NullableAmountFromPtr[int](nil).IsNull())
 	})
 
 	t.Run("JSON", func(t *testing.T) {

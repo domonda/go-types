@@ -33,7 +33,7 @@ type NullableAmount = nullable.Type[Amount]
 |----------------------------------------------------|----------------------------------------------------|
 | `ParseAmount(str, acceptedDecimals ...int) (Amount, error)` | Parses with `float.ParseDetails`. With `acceptedDecimals` the number of decimals written in `str` must be one of them and NaN and ±Inf are errors, without them NaN and ±Inf are returned without error. |
 | `AmountFromPtr(ptr *Amount, defaultVal Amount) Amount` | `*ptr`, or `defaultVal` for nil.                   |
-| `NullableAmountFrom(value) NullableAmount`         | A non-null `NullableAmount` from a `float64` or `Amount`. |
+| `NullableAmountFrom(value) NullableAmount`         | A non-null `NullableAmount` from an `int`, `float64` or `Amount`. |
 | `NullableAmountFromPtr(ptr) NullableAmount`        | Null for a nil pointer, otherwise `*ptr` as `Amount`. |
 | `Ptr() *Amount`                                    | Pointer to a copy.                                 |
 | `(*Amount).AmountOr(defaultVal) Amount`, `FloatOr(defaultVal float64) float64`, `StringOr(defaultVal string) string` | The pointed to value, its `float64`, or its `String()`, or the default for a nil pointer. |
@@ -305,7 +305,7 @@ An exchange rate or a percentage as fraction: 19% is `Rate(0.19)`.
 |----------------------------------------------------|----------------------------------------------------|
 | `ParseRate(str, acceptedDecimals ...int) (Rate, error)` | Like `ParseAmount`, and a trailing `%`, also after a space, divides by 100: `"19%"` is 0.19, `"19"` is 19. `acceptedDecimals` is matched before the division. |
 | `RateFromPtr(ptr *Rate, defaultVal Rate) Rate`     | `*ptr`, or `defaultVal` for nil.                   |
-| `NullableRateFrom(value) NullableRate`, `NullableRateFromPtr(ptr) NullableRate` | Non-null from a `float64` or `Rate`; null for a nil pointer. |
+| `NullableRateFrom(value) NullableRate`, `NullableRateFromPtr(ptr) NullableRate` | Non-null from an `int`, `float64` or `Rate`; null for a nil pointer. |
 | `Ptr() *Rate`                                      | Pointer to a copy.                                 |
 | `(*Rate).RateOr(defaultVal) Rate`, `FloatOr(defaultVal float64) float64` | The pointed to value or the default.               |
 | `(*Rate).StringOr(defaultVal string) string`       | `strconv.FormatFloat(r, 'f', -1, 64)` or the default. |

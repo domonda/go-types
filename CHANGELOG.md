@@ -7,6 +7,12 @@ Releases are numbered like the `VERSION` file and the git tags, without the
 `v` prefix; the entry from before the first version is dated.
 See [TODOS.md](./TODOS.md) for what still blocks a `v1.0.0` cut.
 
+## [1.0.0-beta.4] - 2026-12-11
+
+### Fixed
+
+- Untyped whole-number constants compile again with the generic `money` constructors, as they did before `1.0.0-beta.3`: `money.NullableAmountFrom(50)` and `money.NullableRateFrom(20)`. Go infers a type parameter from an untyped constant's default type, which is `int` for `50`, so `int` is now in the type sets of `money.NullableAmountFrom`/`NullableAmountFromPtr` and `money.NullableRateFrom`/`NullableRateFromPtr`.
+
 ## [1.0.0-beta.3] - 2026-12-10
 
 ### Added

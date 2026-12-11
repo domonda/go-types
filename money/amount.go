@@ -22,13 +22,17 @@ type NullableAmount = nullable.Type[Amount]
 
 // NullableAmountFrom returns a not null nullable amount from a value
 // using the value as the non-null value.
-func NullableAmountFrom[T float64 | Amount](value T) NullableAmount {
+//
+// The type set includes int so that an untyped whole-number constant
+// like NullableAmountFrom(50) compiles: Go infers T from the constant's
+// default type int, not float64.
+func NullableAmountFrom[T int | float64 | Amount](value T) NullableAmount {
 	return NullableAmount(nullable.TypeFrom(Amount(value)))
 }
 
 // NullableAmountFromPtr returns a nullable amount from a pointer
 // using nil as the null value.
-func NullableAmountFromPtr[T float64 | Amount](ptr *T) NullableAmount {
+func NullableAmountFromPtr[T int | float64 | Amount](ptr *T) NullableAmount {
 	if ptr == nil {
 		return NullableAmount{}
 	}
