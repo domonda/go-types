@@ -24,13 +24,17 @@ type NullableRate = nullable.Type[Rate]
 
 // NullableRateFrom returns a not null nullable rate from a value
 // using the value as the non-null value.
-func NullableRateFrom[T float64 | Rate](value T) NullableRate {
+//
+// The type set includes int so that an untyped whole-number constant
+// like NullableRateFrom(20) compiles: Go infers T from the constant's
+// default type int, not float64.
+func NullableRateFrom[T int | float64 | Rate](value T) NullableRate {
 	return NullableRate(nullable.TypeFrom(Rate(value)))
 }
 
 // NullableRateFromPtr returns a nullable rate from a pointer
 // using nil as the null value.
-func NullableRateFromPtr[T float64 | Rate](ptr *T) NullableRate {
+func NullableRateFromPtr[T int | float64 | Rate](ptr *T) NullableRate {
 	if ptr == nil {
 		return NullableRate{}
 	}
