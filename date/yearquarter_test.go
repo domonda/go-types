@@ -464,6 +464,7 @@ func TestYearQuarter_ContainsTime(t *testing.T) {
 			assert.Equal(t, tt.want, got)
 		})
 	}
+	assert.False(t, YearQuarter("invalid").ContainsTime(time.Date(2023, time.August, 15, 0, 0, 0, 0, time.UTC)))
 }
 
 func TestYearQuarter_ContainsDate(t *testing.T) {
@@ -502,6 +503,7 @@ func TestYearQuarter_ContainsYearMonth(t *testing.T) {
 		{name: "before", ym: "2023-06", want: false},
 		{name: "after", ym: "2023-10", want: false},
 		{name: "different year", ym: "2022-07", want: false},
+		{name: "invalid year-month", ym: "invalid", want: false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

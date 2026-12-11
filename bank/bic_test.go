@@ -297,6 +297,16 @@ func TestBIC_Normalize(t *testing.T) {
 			assert.False(t, StringIsBIC(string(bic)))
 		}
 	})
+
+	t.Run("custom string type", func(t *testing.T) {
+		type customString string
+		got, err := NormalizeBIC(customString("BELADEBE"))
+		require.NoError(t, err)
+		assert.Equal(t, BIC("BELADEBEXXX"), got)
+
+		_, err = NormalizeBIC(customString("invalid"))
+		assert.Error(t, err)
+	})
 }
 
 func TestStringIsBIC(t *testing.T) {

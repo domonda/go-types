@@ -187,7 +187,7 @@ func isASCII(s string) bool {
 // NormalizedAddress parses an email address using lenient validation
 // that fixes common malformations and normalizes the address part to lowercase.
 // This is more permissive than the standard net/mail.ParseAddress function.
-func NormalizedAddress(addr string) (normalized Address, err error) {
+func NormalizedAddress[S ~string](addr S) (normalized Address, err error) {
 	return Address(addr).Normalized()
 }
 

@@ -33,7 +33,7 @@ var ibanRegexp = regexp.MustCompile(IBANRegex)
 var _ types.NormalizableValidator[IBAN] = IBAN("")
 
 // NormalizeIBAN returns str as normalized IBAN or an error.
-func NormalizeIBAN(str string) (IBAN, error) {
+func NormalizeIBAN[S ~string](str S) (IBAN, error) {
 	return IBAN(str).Normalized()
 }
 

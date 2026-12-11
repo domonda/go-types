@@ -7,6 +7,28 @@ Releases are numbered like the `VERSION` file and the git tags, without the
 `v` prefix; the entry from before the first version is dated.
 See [TODOS.md](./TODOS.md) for what still blocks a `v1.0.0` cut.
 
+## [1.0.0-beta.3] - 2026-12-10
+
+### Added
+
+- `account.NumberFromInt` and `account.NullableNumberFromInt` constructors accepting any signed integer type (`~int | ~int8 | ~int16 | ~int32 | ~int64`), rejecting negative values with `account.ErrInvalidNumber` and mapping `0` to `NumberNull` for `NullableNumber`.
+
+### Changed
+
+- **Generic string and slice constructors and parsers**: Constructors, normalizers, and parsers across `account`, `bank`, `country`, `date`, `email`, `language`, `money`, `notnull`, `nullable`, `uu`, `vat`, and root `LenString` now accept any `[S ~string]` type (and `uu.IDSource` now accepts `~string | ~[]byte | ~[16]byte`) without manual conversion. Slice-taking constructors (`uu.IDSliceFromStrings`, `uu.MakeIDSetFromStrings`, `notnull.SQLArrayLiteral`, `nullable.SQLArrayLiteral`, `email.UniqueNormalizedAddressSlice`, `email.AddressListJoin`, `email.NormalizedAddressSet`, `email.NormalizedAddressPartSet`) reinterpret `[]S` zero-copy via `strutil.ConvertSlice`.
+- **Generic numeric nullable and account-number constructors**:
+  - `account.NumberFromUint` and `account.NullableNumberFromUint` now accept any unsigned integer type (`~uint | ~uint8 | ~uint16 | ~uint32 | ~uint64 | ~uintptr`).
+  - `money.NullableAmountFrom` and `money.NullableAmountFromPtr` now accept `float64` or `money.Amount` (and `*float64` or `*money.Amount`).
+  - `money.NullableRateFrom` and `money.NullableRateFromPtr` now accept `float64` or `money.Rate` (and `*float64` or `*money.Rate`).
+  - `money.NullableCentAmountFrom` and `money.NullableCentAmountFromPtr` now accept signed integers (`int`..`int64`), `uint8`/`uint16`/`uint32`, or `money.CentAmount` (and pointers to them).
+  - `nullable.NonEmptyStringFromPtr`, `nullable.TrimmedStringFromPtr`, and `nullable.JoinNonEmptyStrings` now accept any `[S ~string]` pointer or argument.
+- **Breaking (pre-1.0 Go type inference)**: Callers passing untyped integer literals (`account.NumberFromUint(0)`, `money.NullableAmountFrom(0)`, `money.NullableRateFrom(0)`), untyped `nil` pointers or slices (`money.NullableAmountFromPtr(nil)`, `nullable.NonEmptyStringFromPtr(nil)`, `nullable.TrimmedStringFromPtr(nil)`, `uu.IDSliceFromStrings(nil)`, `notnull.SQLArrayLiteral(nil)`, `nullable.SQLArrayLiteral(nil)`), zero variadic arguments (`nullable.JoinNonEmptyStrings(",")`, `email.NullableAddressListJoin()`), or uninstantiated function values now need typed values or explicit type arguments (for example `uint(0)`, `0.0`, `NullableAmountFromPtr[money.Amount](nil)`, or `uu.IDFromString[string]`).
+- **Dependencies**: Updated `golang.org/x/net` (`v0.65.0`), `golang.org/x/text` (`v0.45.0`), `golang.org/x/sys` (`v0.51.0`), `mvdan.cc/xurls/v2` (`v2.7.0`), and transitive indirect dependencies in `go.mod`/`go.sum`.
+
+### Fixed
+
+- `uu.IDFromString` now formats short-input error messages using the raw underlying string (`string(str)`) rather than invoking `fmt.Stringer` on custom `~string` types.
+
 ## [1.0.0-beta.2] - 2026-10-16
 
 ### Changed

@@ -188,11 +188,20 @@ func TestNullableAddressList_Invalid(t *testing.T) {
 // TestNullableAddressListJoin protects that joining no usable addresses
 // results in the NULL list instead of an invalid list of empty entries.
 func TestNullableAddressListJoin(t *testing.T) {
-	assert.True(t, NullableAddressListJoin().IsNull())
+	type customString string
+	assert.True(t, NullableAddressListJoin[Address]().IsNull())
 	assert.True(t, NullableAddressListJoin("", "").IsNull())
 	assert.Equal(t,
 		NullableAddressList(`a@example.com, "Doe, John" <john@example.com>`),
 		NullableAddressListJoin("", "a@example.com", "", `"Doe, John" <john@example.com>`),
+	)
+	assert.Equal(t,
+		NullableAddressList(`a@example.com, b@example.com`),
+		NullableAddressListJoin(customString("a@example.com"), customString(""), customString("b@example.com")),
+	)
+	assert.Equal(t,
+		NullableAddressList(`a@example.com, b@example.com`),
+		NullableAddressListJoinStrings(customString("a@example.com"), customString("b@example.com")),
 	)
 }
 
@@ -335,4 +344,10 @@ func TestNullableAddressList_UnmarshalText(t *testing.T) {
 
 func TestNullableAddressList_MarshalXMLAttr(t *testing.T) {
 	xmlattrtest.NilPointer(t, NullableAddressList(""), NullableAddressList(`A@Example.com, "Doe, John" <john@example.com>`))
+}
+
+func TestNullableAddressList_SplitNormalized(t *testing.T) {
+	got, err := NullableAddressList("A@Example.com, Bob <BOB@example.com>").SplitNormalized()
+	require.NoError(t, err)
+	assert.Equal(t, []Address{"a@example.com", `"Bob" <bob@example.com>`}, got)
 }

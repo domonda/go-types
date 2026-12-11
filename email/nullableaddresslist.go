@@ -27,15 +27,15 @@ type NullableAddressList string
 var _ nullable.NullSetable[AddressList] = (*NullableAddressList)(nil)
 
 // NullableAddressListJoin creates a NullableAddressList by joining
-// multiple Address values with comma separators. Empty addresses are skipped.
-func NullableAddressListJoin(addrs ...Address) NullableAddressList {
+// multiple address values with comma separators. Empty addresses are skipped.
+func NullableAddressListJoin[S ~string](addrs ...S) NullableAddressList {
 	return NullableAddressList(AddressListJoin(addrs...))
 }
 
 // NullableAddressListJoinStrings creates a NullableAddressList by joining
 // multiple string values with comma separators. Empty strings are skipped.
-func NullableAddressListJoinStrings(addrs ...string) NullableAddressList {
-	return NullableAddressList(AddressListJoinStrings(addrs...))
+func NullableAddressListJoinStrings[S ~string](addrs ...S) NullableAddressList {
+	return NullableAddressList(AddressListJoin(addrs...))
 }
 
 // Append adds additional addresses to the NullableAddressList.

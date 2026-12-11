@@ -78,10 +78,26 @@ func Test_SplitArrayValues(t *testing.T) {
 }
 
 func Test_SQLArrayLiteral(t *testing.T) {
-	assert.Equal(t, "NULL", SQLArrayLiteral(nil))
+	type customString string
+	assert.Equal(t, "NULL", SQLArrayLiteral[string](nil))
+	assert.Equal(t, "NULL", SQLArrayLiteral[customString](nil))
 	assert.Equal(t, "{}", SQLArrayLiteral([]string{}))
+	assert.Equal(t, "{}", SQLArrayLiteral([]customString{}))
 	assert.Equal(t, `{"a"}`, SQLArrayLiteral([]string{"a"}))
 	assert.Equal(t, `{"a","b"}`, SQLArrayLiteral([]string{"a", "b"}))
+	assert.Equal(t, `{"a","b"}`, SQLArrayLiteral([]customString{"a", "b"}))
 	assert.Equal(t, `{"a\"b"}`, SQLArrayLiteral([]string{`a"b`}))
 	assert.Equal(t, `{"a\\b"}`, SQLArrayLiteral([]string{`a\b`}), "a backslash must be escaped too")
+
+	parts, err := SplitArray(customString(`{"a","b"}`))
+	require.NoError(t, err)
+	assert.Equal(t, []string{`"a"`, `"b"`}, parts)
+	_, err = SplitArray(customString("not-an-array"))
+	assert.Error(t, err)
+
+	vals, err := SplitArrayValues(customString(`{"a","b"}`))
+	require.NoError(t, err)
+	assert.Equal(t, []string{"a", "b"}, vals)
+	_, err = SplitArrayValues(customString("not-an-array"))
+	assert.Error(t, err)
 }

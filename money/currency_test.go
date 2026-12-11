@@ -48,6 +48,11 @@ func Test_NormalizeCurrency(t *testing.T) {
 			t.Errorf("NormalizeCurrency(%s): %s != %s", testVal, string(result), refVal)
 		}
 	}
+
+	type customString string
+	got, err := NormalizeCurrency(customString(" eur "))
+	require.NoError(t, err)
+	assert.Equal(t, EUR, got)
 }
 
 func Test_NullCurrency(t *testing.T) {

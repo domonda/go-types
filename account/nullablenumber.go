@@ -39,7 +39,7 @@ type NullableNumber string
 // or an error if the string is not a valid account number.
 // It trims leading and trailing whitespace from the passed string
 // and interprets an empty string as null.
-func NullableNumberFrom(str string) (NullableNumber, error) {
+func NullableNumberFrom[S ~string](str S) (NullableNumber, error) {
 	str = strutil.TrimSpace(str)
 	if err := NullableNumber(str).Validate(); err != nil {
 		return "", err
@@ -47,13 +47,26 @@ func NullableNumberFrom(str string) (NullableNumber, error) {
 	return NullableNumber(str), nil
 }
 
-// NullableNumberFromUint returns an NullableNumber
-// for the passed uint64 interpreting 0 as null.
-func NullableNumberFromUint(u uint64) NullableNumber {
+// NullableNumberFromUint returns a NullableNumber
+// for the passed unsigned integer interpreting 0 as null.
+func NullableNumberFromUint[U ~uint | ~uint8 | ~uint16 | ~uint32 | ~uint64 | ~uintptr](u U) NullableNumber {
 	if u == 0 {
 		return NumberNull
 	}
-	return NullableNumber(strconv.FormatUint(u, 10))
+	return NullableNumber(strconv.FormatUint(uint64(u), 10))
+}
+
+// NullableNumberFromInt returns a NullableNumber
+// for the passed non-negative signed integer interpreting 0 as null.
+// Returns a wrapped ErrInvalidNumber if i is negative.
+func NullableNumberFromInt[I ~int | ~int8 | ~int16 | ~int32 | ~int64](i I) (NullableNumber, error) {
+	if i < 0 {
+		return NumberNull, fmt.Errorf("%w: %d", ErrInvalidNumber, int64(i))
+	}
+	if i == 0 {
+		return NumberNull, nil
+	}
+	return NullableNumber(strconv.FormatInt(int64(i), 10)), nil
 }
 
 // Valid returns true if the NullableNumber is null (see IsNull)

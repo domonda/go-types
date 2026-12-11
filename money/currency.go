@@ -42,7 +42,7 @@ func StringIsCurrency(str string) bool {
 type Currency string //#enum
 
 // NormalizeCurrency returns str as normalized Currency or an error.
-func NormalizeCurrency(str string) (Currency, error) {
+func NormalizeCurrency[S ~string](str S) (Currency, error) {
 	return Currency(str).Normalized()
 }
 

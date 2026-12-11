@@ -1,6 +1,6 @@
 # notnull
 
-Never-null counterparts of some [`nullable`](../nullable/) types for `NOT NULL` columns and JSON fields that must not be `null`. The zero value of every type is written as a value: a nil array as the empty SQL array `'{}'` and JSON `[]`, a nil `JSON` as the empty object `{}`, and `TrimmedString` as a possibly empty string. Use it when a column is `NOT NULL DEFAULT '{}'` and the Go code should not need nil checks.
+Never-null counterparts of some [`nullable`](../nullable/) types for `NOT NULL` columns and JSON fields that must not be `null`. The zero value of every type is written as a value: a nil array as the empty PostgreSQL array `'{}'` and JSON `[]`, a nil `JSON` as the empty object `{}`, and `TrimmedString` as a possibly empty string. Use it when a column is `NOT NULL DEFAULT '{}'` and the Go code should not need nil checks.
 
 ```
 import "github.com/domonda/go-types/notnull"
@@ -43,8 +43,8 @@ Every array implements `driver.Valuer`, `sql.Scanner`, `json.Marshaler` and `jso
 
 | Function                  | Description                                        |
 |---------------------------|----------------------------------------------------|
-| `SplitArray(array)`       | Splits an SQL or JSON array literal into its top level elements and leaves quoted elements quoted. `{}`, `[]`, `null` and `NULL` return a non-nil empty slice. An unquoted SQL `NULL` element is returned as `NULL`. A trailing comma yields an empty last element. |
-| `SplitArrayValues(array)` | Like `SplitArray`, but returns the value of quoted elements with quotes and escapes removed. Every SQL element is unescaped, in a JSON array only quoted strings are. |
+| `SplitArray(array)`       | Splits a PostgreSQL (`{"a","b"}`) or JSON (`["a","b"]`) array literal into its top level elements and leaves quoted elements quoted. `{}`, `[]`, `null` and `NULL` return a non-nil empty slice. An unquoted PostgreSQL `NULL` element is returned as `NULL`. A trailing comma yields an empty last element. |
+| `SplitArrayValues(array)` | Like `SplitArray`, but returns the value of quoted elements with quotes and escapes removed. Every PostgreSQL array element is unescaped, in a JSON array only quoted strings are. |
 | `SQLArrayLiteral(strs)`   | Joins `strs` as a quoted PostgreSQL array literal like `{"a","b"}`. nil and an empty slice return `{}`. |
 
 ## TrimmedString

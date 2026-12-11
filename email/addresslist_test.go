@@ -199,6 +199,10 @@ func TestAddressListJoin(t *testing.T) {
 			assert.Equal(t, tt.want, AddressListJoinStrings(strs...), "AddressListJoinStrings must behave like AddressListJoin")
 		})
 	}
+
+	type customString string
+	assert.Equal(t, AddressList("a@example.com, b@example.com"), AddressListJoin(customString("a@example.com"), customString(""), customString("b@example.com")))
+	assert.Equal(t, AddressList("a@example.com, b@example.com"), AddressListJoinStrings(customString("a@example.com"), customString("b@example.com")))
 }
 
 func TestAddressList_Append(t *testing.T) {
@@ -407,4 +411,51 @@ func TestAddressList_XML(t *testing.T) {
 
 func TestAddressList_MarshalXMLAttr(t *testing.T) {
 	xmlattrtest.NilPointer(t, AddressList(""), AddressList(`A@Example.com, "Doe, John" <john@example.com>`))
+}
+
+func TestNormalizeAddressList_EmptyAndPlaceholder(t *testing.T) {
+	type customString string
+
+	for _, list := range []customString{"", "  ", "undisclosed-recipients:;"} {
+		got, err := NormalizeAddressList(list)
+		require.NoError(t, err, list)
+		assert.Nil(t, got, list)
+	}
+
+	_, err := NormalizeAddressList(customString("not-an-address"))
+	assert.Error(t, err)
+}
+
+func TestAddressList_EdgeCases(t *testing.T) {
+	// UniqueAddressParts returns nil without error for an empty list.
+	parts, err := AddressList("").UniqueAddressParts()
+	require.NoError(t, err)
+	assert.Nil(t, parts)
+
+	// UnmarshalJSON with null leaves the existing value unchanged.
+	l := AddressList("keep@example.com")
+	require.NoError(t, l.UnmarshalJSON([]byte("null")))
+	assert.Equal(t, AddressList("keep@example.com"), l)
+
+	// UnmarshalXMLAttr trims surrounding whitespace on an attribute value.
+	type attrDoc struct {
+		XMLName xml.Name    `xml:"doc"`
+		To      AddressList `xml:"to,attr"`
+	}
+	var got attrDoc
+	require.NoError(t, xml.Unmarshal([]byte(`<doc to=" a@example.com, b@example.com "/>`), &got))
+	assert.Equal(t, AddressList("a@example.com, b@example.com"), got.To)
+
+	// UnmarshalXML surfaces decoding errors from malformed elements.
+	type elemDoc struct {
+		XMLName xml.Name    `xml:"doc"`
+		To      AddressList `xml:"to"`
+	}
+	var bad elemDoc
+	assert.Error(t, xml.Unmarshal([]byte(`<doc><to>a@example.com</doc>`), &bad))
+
+	// Invalid list with unsafe runes strips those runes when marshaling.
+	raw, err := AddressList("invalid\nlist").MarshalText()
+	require.NoError(t, err)
+	assert.Equal(t, "invalidlist", string(raw))
 }

@@ -68,7 +68,7 @@ import (
 //     ("Mon Jan 02 15:04:05 -0700 2006")
 //   - Locale-specific written forms beyond the abbreviations above
 //     (e.g. Arabic numerals, full Russian months)
-func Normalize(str string, lang ...language.Code) (Date, error) {
+func Normalize[S ~string](str S, lang ...language.Code) (Date, error) {
 	return Date(str).NormalizedLang(getLangHint(lang))
 }
 
@@ -120,7 +120,7 @@ type Date string
 var _ types.NormalizableValidator[Date] = Date("")
 
 // Must returns str as normalized Date or panics if str is not a valid Date.
-func Must(str string) Date {
+func Must[S ~string](str S) Date {
 	d, err := Date(str).Normalized()
 	if err != nil {
 		panic(err)

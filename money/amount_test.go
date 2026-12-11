@@ -110,6 +110,13 @@ func Test_ParseAmount(t *testing.T) {
 			t.Errorf("Parsed '%s' amount %f != %f", str, amount, refAmount)
 		}
 	}
+
+	type customString string
+	got, err := ParseAmount(customString("12.34"), 2)
+	require.NoError(t, err)
+	assert.Equal(t, Amount(12.34), got)
+	_, err = ParseAmount(customString("12.345"), 2)
+	assert.Error(t, err)
 }
 
 // TestParseAmount_acceptedDecimalsRejectNonFinite protects that passing
@@ -622,16 +629,21 @@ func TestAmount_CentAmount(t *testing.T) {
 // (for example a free item) from a missing amount in Go, JSON and SQL.
 func TestNullableAmount(t *testing.T) {
 	t.Run("constructors", func(t *testing.T) {
-		zero := NullableAmountFrom(0)
+		zero := NullableAmountFrom(0.0)
 		assert.True(t, zero.IsNotNull(), "a zero amount is a valid amount, not NULL")
 		assert.Equal(t, Amount(0), zero.Get())
+		assert.Equal(t, Amount(12.34), NullableAmountFrom(Amount(12.34)).Get())
 
-		assert.True(t, NullableAmountFromPtr(nil).IsNull())
+		assert.True(t, NullableAmountFromPtr[Amount](nil).IsNull())
+		assert.True(t, NullableAmountFromPtr[float64](nil).IsNull())
 
 		a := Amount(12.34)
 		fromPtr := NullableAmountFromPtr(&a)
 		a = 0
 		assert.Equal(t, Amount(12.34), fromPtr.Get(), "NullableAmountFromPtr must copy the pointed to value")
+
+		f := 56.78
+		assert.Equal(t, Amount(56.78), NullableAmountFromPtr(&f).Get())
 	})
 
 	t.Run("JSON", func(t *testing.T) {
@@ -639,11 +651,11 @@ func TestNullableAmount(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, `null`, string(data))
 
-		data, err = json.Marshal(NullableAmountFrom(0))
+		data, err = json.Marshal(NullableAmountFrom(0.0))
 		require.NoError(t, err)
 		assert.Equal(t, `0`, string(data))
 
-		got := NullableAmountFrom(1)
+		got := NullableAmountFrom(1.0)
 		require.NoError(t, json.Unmarshal([]byte(`null`), &got))
 		assert.True(t, got.IsNull(), "JSON null must clear a previously set amount")
 
@@ -662,7 +674,7 @@ func TestNullableAmount(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, float64(12.34), v, "drivers need a plain float64, not the named Amount type")
 
-		got := NullableAmountFrom(1)
+		got := NullableAmountFrom(1.0)
 		require.NoError(t, got.Scan(nil))
 		assert.True(t, got.IsNull(), "SQL NULL must scan as NULL")
 
@@ -1047,6 +1059,12 @@ func BenchmarkAmount_RoundToCents(b *testing.B) {
 		benchAmounts[i%len(benchAmounts)].RoundToCents()
 		i++
 	}
+}
+
+func TestAmount_CentsNonFinite(t *testing.T) {
+	// Non-finite amounts fall back to math.Round conversion without panicking.
+	_ = Amount(math.NaN()).Cents()
+	_ = Amount(math.Inf(1)).Cents()
 }
 
 func BenchmarkAmount_String(b *testing.B) {

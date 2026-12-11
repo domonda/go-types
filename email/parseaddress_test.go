@@ -1615,6 +1615,20 @@ func TestUniqueNormalizedAddressSlice(t *testing.T) {
 			assert.Equal(t, input, tt.addrs, "input slice modified")
 		})
 	}
+
+	type customString string
+	assert.Equal(t, []Address{"a@example.com", "b@example.com"}, UniqueNormalizedAddressSlice([]customString{"B@Example.COM", "Someone <a@example.com>"}))
+	assert.Equal(t, []Address{"a@example.com"}, FindAllAddresses(customString("contact a@example.com now")))
+	parsed, err := ParseAddress(customString("User <User@Example.COM>"))
+	require.NoError(t, err)
+	assert.Equal(t, "user@example.com", parsed.Address)
+	list, err := ParseAddressList(customString("a@example.com, b@example.com"))
+	require.NoError(t, err)
+	assert.Len(t, list, 2)
+	assert.Equal(t, []Address{"a@example.com", "b@example.com"}, SplitAddressList(customString("a@example.com, b@example.com")))
+	normList, err := NormalizeAddressList(customString("A@Example.COM, a@example.com"))
+	require.NoError(t, err)
+	assert.Equal(t, []string{"a@example.com"}, normList)
 }
 
 // TestParseAddressList_GarbageAfterAddress protects that unparsable text
@@ -2040,4 +2054,27 @@ func textAddresses(text string) []string {
 	endWord()
 	slices.Sort(addrs)
 	return slices.Compact(addrs)
+}
+
+func TestTruncateForError_UTF8Boundary(t *testing.T) {
+	// Place a 2-byte rune straddling the 100-byte cut so truncateForError backs up.
+	input := strings.Repeat("a", 99) + "ä" + "bbb"
+	got := truncateForError(input)
+	assert.Equal(t, strings.Repeat("a", 99)+"…", got)
+	assert.True(t, utf8.ValidString(got))
+}
+
+func TestParseAddress_CustomStringEdgeCases(t *testing.T) {
+	type customString string
+
+	_, err := ParseAddress(customString("not-an-address"))
+	assert.Error(t, err)
+
+	_, err = ParseAddressList(customString("not-an-address"))
+	assert.Error(t, err)
+
+	assert.Nil(t, SplitAddressList(customString("")))
+
+	got := UniqueNormalizedAddressSlice([]customString(nil))
+	assert.Empty(t, got)
 }

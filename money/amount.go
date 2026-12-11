@@ -22,14 +22,17 @@ type NullableAmount = nullable.Type[Amount]
 
 // NullableAmountFrom returns a not null nullable amount from a value
 // using the value as the non-null value.
-func NullableAmountFrom(value float64) NullableAmount {
+func NullableAmountFrom[T float64 | Amount](value T) NullableAmount {
 	return NullableAmount(nullable.TypeFrom(Amount(value)))
 }
 
 // NullableAmountFromPtr returns a nullable amount from a pointer
 // using nil as the null value.
-func NullableAmountFromPtr(ptr *Amount) NullableAmount {
-	return NullableAmount(nullable.TypeFromPtr(ptr))
+func NullableAmountFromPtr[T float64 | Amount](ptr *T) NullableAmount {
+	if ptr == nil {
+		return NullableAmount{}
+	}
+	return NullableAmount(nullable.TypeFrom(Amount(*ptr)))
 }
 
 // ParseAmount parses an amount from str accepting only certain decimal digit counts.
@@ -38,8 +41,9 @@ func NullableAmountFromPtr(ptr *Amount) NullableAmount {
 // The Amount.Valid method can be used to check for infinity and NaN.
 // If acceptedDecimals are passed, then infinity and NaN are errors
 // because they have no decimals that could be accepted.
-func ParseAmount(str string, acceptedDecimals ...int) (Amount, error) {
-	f, _, _, decimals, err := float.ParseDetails(str)
+func ParseAmount[S ~string](str S, acceptedDecimals ...int) (Amount, error) {
+	s := string(str)
+	f, _, _, decimals, err := float.ParseDetails(s)
 	if err != nil {
 		return 0, err
 	}
@@ -47,12 +51,12 @@ func ParseAmount(str string, acceptedDecimals ...int) (Amount, error) {
 		return Amount(f), nil
 	}
 	if math.IsNaN(f) || math.IsInf(f, 0) {
-		return 0, errNonFiniteNotAccepted(str, acceptedDecimals)
+		return 0, errNonFiniteNotAccepted(s, acceptedDecimals)
 	}
 	if slices.Contains(acceptedDecimals, decimals) {
 		return Amount(f), nil
 	}
-	return 0, fmt.Errorf("parsing %q returned %d decimals which is not in accepted list of %v", str, decimals, acceptedDecimals)
+	return 0, fmt.Errorf("parsing %q returned %d decimals which is not in accepted list of %v", s, decimals, acceptedDecimals)
 }
 
 // errNonFiniteNotAccepted returns the error of the parse functions for

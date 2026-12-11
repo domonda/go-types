@@ -214,6 +214,13 @@ func Test_Normalize(t *testing.T) {
 			require.Error(t, err, "Should NOT be valid Normalize(%#v): %#v", invalidDate, normalized)
 		})
 	}
+
+	t.Run("custom string type", func(t *testing.T) {
+		type customString string
+		got, err := Normalize(customString("25.12.2023"))
+		require.NoError(t, err)
+		require.Equal(t, Date("2023-12-25"), got)
+	})
 }
 
 func Test_Finder(t *testing.T) {
@@ -553,6 +560,11 @@ func TestMust(t *testing.T) {
 		require.Panics(t, func() {
 			Must("invalid")
 		})
+	})
+
+	t.Run("custom string type", func(t *testing.T) {
+		type customString string
+		require.Equal(t, Date("2023-12-25"), Must(customString("25.12.2023")))
 	})
 }
 
@@ -1952,4 +1964,28 @@ func TestDate_ReadingAndWriting(t *testing.T) {
 			"0000-00-00 00:00:00", "0000-00-00T00:00:00Z", "00.00.0000",
 		},
 	})
+}
+
+func TestFromUntilFromYearAndMonths_Invalid(t *testing.T) {
+	_, _, err := FromUntilFromYearAndMonths("bad", "1-3")
+	assert.Error(t, err)
+	_, _, err = FromUntilFromYearAndMonths("2024", "bad-3")
+	assert.Error(t, err)
+	_, _, err = FromUntilFromYearAndMonths("2024", "1-bad")
+	assert.Error(t, err)
+}
+
+func TestDate_SundayWeekBoundaries(t *testing.T) {
+	sunday := Date("2024-01-07")
+	assert.Equal(t, time.Sunday, sunday.Weekday())
+	assert.Equal(t, Date("2024-01-01"), sunday.BeginningOfWeek(time.Monday))
+	assert.Equal(t, Date("2024-01-01"), sunday.LastMonday())
+	assert.Equal(t, Date("2024-01-07"), sunday.NextSunday())
+}
+
+func TestDate_NormalizeInvalidMonthNameDay(t *testing.T) {
+	_, err := Normalize("Jan 99 2024")
+	assert.Error(t, err)
+	_, err = Normalize("99 Jan 2024")
+	assert.Error(t, err)
 }

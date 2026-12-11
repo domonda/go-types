@@ -23,9 +23,9 @@ type LenString struct {
 
 // NewLenString returns a new LenString without validating it.
 // Use this when you want to create a LenString and validate it separately.
-func NewLenString(str string, min, max int) *LenString {
+func NewLenString[S ~string](str S, min, max int) *LenString {
 	return &LenString{
-		str: str,
+		str: string(str),
 		min: min,
 		max: max,
 	}
@@ -33,9 +33,9 @@ func NewLenString(str string, min, max int) *LenString {
 
 // MustLenString returns a LenString or panics on errors from Validate.
 // Use this when you're certain the string meets the length constraints.
-func MustLenString(str string, min, max int) LenString {
+func MustLenString[S ~string](str S, min, max int) LenString {
 	s := LenString{
-		str: str,
+		str: string(str),
 		min: min,
 		max: max,
 	}

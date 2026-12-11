@@ -48,30 +48,30 @@ func CurrencyAmountJPY(amount Amount) CurrencyAmount {
 
 // ParseCurrencyAmount parses a currency and an amount from str with acceptedDecimals.
 // If acceptedDecimals is empty, then any decimal number is accepted.
-func ParseCurrencyAmount(str string, acceptedDecimals ...int) (result CurrencyAmount, err error) {
-	str = strutil.TrimSpace(str)
+func ParseCurrencyAmount[S ~string](str S, acceptedDecimals ...int) (result CurrencyAmount, err error) {
+	s := strutil.TrimSpace(string(str))
 
 	// Find first separator between currency and amount
-	if pos := strings.IndexAny(str, " .,'-+0123456789"); pos != -1 {
+	if pos := strings.IndexAny(s, " .,'-+0123456789"); pos != -1 {
 		// Try parsing string until separator as currency
-		result.Currency, err = NormalizeCurrency(str[:pos])
+		result.Currency, err = NormalizeCurrency(s[:pos])
 		if err == nil {
-			// Set str to remaining amount part
-			str = strings.TrimLeft(str[pos:], " ")
+			// Set s to remaining amount part
+			s = strings.TrimLeft(s[pos:], " ")
 		} else {
 			// If currency was not at string start, try from end
-			pos = strings.LastIndexAny(str, " .,'-+0123456789")
-			if pos != -1 && len(str)-pos > 0 {
-				result.Currency, err = NormalizeCurrency(str[pos+1:])
+			pos = strings.LastIndexAny(s, " .,'-+0123456789")
+			if pos != -1 && len(s)-pos > 0 {
+				result.Currency, err = NormalizeCurrency(s[pos+1:])
 				if err == nil {
-					// Set str to remaining amount part
-					str = strings.TrimRight(str[:pos+1], " ")
+					// Set s to remaining amount part
+					s = strings.TrimRight(s[:pos+1], " ")
 				}
 			}
 		}
 	}
 
-	result.Amount, err = ParseAmount(str, acceptedDecimals...)
+	result.Amount, err = ParseAmount(s, acceptedDecimals...)
 	if err != nil {
 		return CurrencyAmount{}, err
 	}

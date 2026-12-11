@@ -45,7 +45,7 @@ func NullableAddressFrom(a *mail.Address) NullableAddress {
 // than the standard net/mail.ParseAddress function
 // fixing malformed addresses and lower cases the address part.
 // An empty or whitespace only string is interpreted as valid NULL address.
-func NormalizedNullableAddress(addr string) (normalized NullableAddress, err error) {
+func NormalizedNullableAddress[S ~string](addr S) (normalized NullableAddress, err error) {
 	return NullableAddress(addr).Normalized()
 }
 

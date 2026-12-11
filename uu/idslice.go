@@ -28,29 +28,30 @@ import (
 type IDSlice []ID
 
 // IDSliceFromString parses a string created with IDSlice.String()
-func IDSliceFromString(str string) (IDSlice, error) {
-	if strings.HasPrefix(str, "[") && strings.HasSuffix(str, "]") {
-		str = str[1 : len(str)-1]
-	} else if str == "null" || str == "NULL" {
+func IDSliceFromString[S ~string](str S) (IDSlice, error) {
+	s := string(str)
+	if strings.HasPrefix(s, "[") && strings.HasSuffix(s, "]") {
+		s = s[1 : len(s)-1]
+	} else if s == "null" || s == "NULL" {
 		return nil, nil
 	}
-	if str == "" {
+	if s == "" {
 		return nil, nil
 	}
-	strs := strings.Split(str, ",")
-	for i, s := range strs {
-		strs[i] = strutil.TrimSpace(s)
+	strs := strings.Split(s, ",")
+	for i, elem := range strs {
+		strs[i] = strutil.TrimSpace(elem)
 	}
 	return IDSliceFromStrings(strs)
 }
 
 // IDSliceFromStrings parses an IDSlice from strings
-func IDSliceFromStrings(strs []string) (IDSlice, error) {
+func IDSliceFromStrings[S ~string](strs []S) (IDSlice, error) {
 	if len(strs) == 0 {
 		return nil, nil
 	}
 	s := make(IDSlice, len(strs))
-	for i, str := range strs {
+	for i, str := range strutil.ConvertSlice[string](strs) {
 		var err error
 		s[i], err = IDFromString(str)
 		if err != nil {
@@ -62,7 +63,7 @@ func IDSliceFromStrings(strs []string) (IDSlice, error) {
 
 // IDSliceMustFromStrings parses an IDSlice from strings
 // and panics in case of an error.
-func IDSliceMustFromStrings(strs ...string) IDSlice {
+func IDSliceMustFromStrings[S ~string](strs ...S) IDSlice {
 	s, err := IDSliceFromStrings(strs)
 	if err != nil {
 		panic(err)

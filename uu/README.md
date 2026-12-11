@@ -56,10 +56,10 @@ A context can carry a `func() ID` per key. `NewID` uses a package-internal defau
 | `IDFromBytes(b)`             | Parses the text formats below, and also exactly 16 bytes as raw binary UUID. Does not validate. |
 | `IDFromBytesOrNil(b)`        | Like `IDFromBytes`, but returns `IDNil` instead of an error. |
 | `IDFromPtr(ptr, defaultVal)` | `*ptr`, or `defaultVal` if `ptr` is nil.           |
-| `IDFrom[T IDSource](val)`    | Converts a `string`, `[]byte`, `ID`, `NullableID` or `[16]byte`. Returns `IDNil` if parsing fails. Does not validate. |
+| `IDFrom[T IDSource](val)`    | Converts a `~string`, `~[]byte`, or `~[16]byte` (including `ID`, `NullableID`). Returns `IDNil` if parsing fails. Does not validate. |
 | `IDMust[T IDSource](val)`    | Like `IDFrom`, but validates and panics on any error, including the Nil UUID. |
 | `IDFromAny(val)`             | Like `IDMust` for an `any` value, but returns the error. A nil value returns `ErrNilID`. |
-| `IDSource`                   | Type constraint `string \| []byte \| ID \| NullableID \| [16]byte`. |
+| `IDSource`                   | Type constraint `~string \| ~[]byte \| ~[16]byte`. |
 
 Accepted text formats:
 

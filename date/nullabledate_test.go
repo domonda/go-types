@@ -621,6 +621,17 @@ func TestNormalizeNullable(t *testing.T) {
 			assert.Equal(t, tt.want, got)
 		})
 	}
+
+	t.Run("custom string type", func(t *testing.T) {
+		type customString string
+		got, err := NormalizeNullable(customString("25.12.2023"))
+		require.NoError(t, err)
+		assert.Equal(t, NullableDate("2023-12-25"), got)
+
+		got, err = NormalizeNullable(customString(""))
+		require.NoError(t, err)
+		assert.Equal(t, Null, got)
+	})
 }
 
 func TestMustNullable(t *testing.T) {
@@ -628,6 +639,10 @@ func TestMustNullable(t *testing.T) {
 	// Unlike Must for Date, an empty string is a valid NULL and must not panic
 	assert.Equal(t, Null, MustNullable(""))
 	assert.Panics(t, func() { MustNullable("not a date") })
+
+	type customString string
+	assert.Equal(t, NullableDate("2023-12-25"), MustNullable(customString("25.12.2023")))
+	assert.Equal(t, Null, MustNullable(customString("")))
 }
 
 func TestNullableDate_SetAndSetNull(t *testing.T) {
@@ -972,4 +987,8 @@ func TestNullableDate_ReadingAndWriting(t *testing.T) {
 		},
 		Nullable: true,
 	})
+}
+
+func TestNullableDate_NormalizedOrUnchanged_Invalid(t *testing.T) {
+	assert.Equal(t, NullableDate("not-a-date"), NullableDate("not-a-date").NormalizedOrUnchanged())
 }

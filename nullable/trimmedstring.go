@@ -50,14 +50,14 @@ func TrimmedStringf(format string, a ...any) TrimmedString {
 
 // TrimmedStringFrom trims the passed str and returns it as TrimmedString
 // An empty trimmed string will be interpreted as null value.
-func TrimmedStringFrom(str string) TrimmedString {
+func TrimmedStringFrom[S ~string](str S) TrimmedString {
 	return TrimmedString(strutil.TrimSpace(str))
 }
 
 // TrimmedStringFromPtr converts a string pointer to a TrimmedString
 // interpreting nil as null value "".
 // An empty trimmed string will be interpreted as null value.
-func TrimmedStringFromPtr(ptr *string) TrimmedString {
+func TrimmedStringFromPtr[S ~string](ptr *S) TrimmedString {
 	if ptr == nil {
 		return ""
 	}

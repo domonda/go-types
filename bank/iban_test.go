@@ -133,6 +133,14 @@ func Test_NormalizeIBAN(t *testing.T) {
 			t.Errorf("NormalizedSpacedOrErr(%s): %s != %s [%s]", string(iban), string(normalized), string(iban), string(country))
 		}
 	}
+
+	type customString string
+	got, err := NormalizeIBAN(customString("AT74 2011182151456500"))
+	require.NoError(t, err)
+	assert.Equal(t, IBAN("AT742011182151456500"), got)
+
+	_, err = NormalizeIBAN(customString("invalid"))
+	assert.Error(t, err)
 }
 
 var bankAndAccountNumbersTable = map[IBAN][2]string{
@@ -404,6 +412,12 @@ func TestIBAN_BankAndAccountNumbers_Countries(t *testing.T) {
 		require.True(t, iban.Valid())
 		_, _, err := iban.BankAndAccountNumbers()
 		require.ErrorContains(t, err, "can't extract")
+	})
+	t.Run("short IBAN guards", func(t *testing.T) {
+		for code, fn := range getBankAndAccountNumbers {
+			_, _, err := fn(string(code) + "00")
+			require.ErrorContains(t, err, "IBAN too short", "country %s", code)
+		}
 	})
 }
 

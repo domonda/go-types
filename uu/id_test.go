@@ -13,6 +13,7 @@ import (
 
 	"github.com/domonda/go-pretty"
 	"github.com/domonda/go-types/internal/xmlattrtest"
+	"github.com/domonda/go-types/nullable"
 )
 
 // And returns result of binary AND of two UUIDs.
@@ -287,6 +288,21 @@ func TestIDFromString(t *testing.T) {
 		_, err := IDFromString("")
 		require.Error(t, err, "should return error for empty string")
 	})
+
+	t.Run("custom string type", func(t *testing.T) {
+		type customString string
+		parsed, err := IDFromString(customString("6ba7b810-9dad-11d1-80b4-00c04fd430c8"))
+		require.NoError(t, err)
+		require.Equal(t, u, parsed)
+
+		_, err = IDFromString(customString("abc"))
+		require.Error(t, err)
+
+		// Short error must quote the raw underlying string whose length was checked,
+		// not the result of a String() method on a custom ~string type.
+		_, err = IDFromString(nullable.TrimmedString("   abc   "))
+		require.EqualError(t, err, `invalid UUID length 9: "   abc   "`)
+	})
 }
 
 func TestIDFromStringShort(t *testing.T) {
@@ -362,6 +378,13 @@ func TestIDFromStringOrNil(t *testing.T) {
 	if u != IDNil {
 		t.Errorf("Should return Nil UUID on parse failure, got %s", u)
 	}
+
+	want := ID{0x6b, 0xa7, 0xb8, 0x10, 0x9d, 0xad, 0x11, 0xd1, 0x80, 0xb4, 0x00, 0xc0, 0x4f, 0xd4, 0x30, 0xc8}
+	require.Equal(t, want, IDFromStringOrNil("6ba7b810-9dad-11d1-80b4-00c04fd430c8"))
+
+	type customString string
+	require.Equal(t, want, IDFromStringOrNil(customString("6ba7b810-9dad-11d1-80b4-00c04fd430c8")))
+	require.Equal(t, IDNil, IDFromStringOrNil(customString("bad")))
 }
 
 func TestIDFromBytesOrNil(t *testing.T) {
@@ -1170,6 +1193,25 @@ func TestIDFromPtr(t *testing.T) {
 	require.Equal(t, id, IDFromPtr(&id, def))
 	require.Equal(t, def, IDFromPtr(nil, def), "nil pointer returns default")
 	require.Equal(t, IDNil, IDFromPtr(nil, IDNil))
+
+	// IDFromBytes / IDFromBytesOrNil / IDFrom / IDMust with custom ~[]byte, ~string, ~[16]byte types
+	type customUUID [16]byte
+	type customBytes []byte
+	type customString string
+	cid := customUUID(id)
+
+	got, err := IDFromBytes(customBytes(id.String()))
+	require.NoError(t, err)
+	require.Equal(t, id, got)
+	require.Equal(t, id, IDFromBytesOrNil(customBytes(id.String())))
+	require.Equal(t, IDNil, IDFromBytesOrNil(customBytes("bad")))
+
+	require.Equal(t, id, IDFrom(customString(id.String())))
+	require.Equal(t, id, IDFrom(customBytes(id.String())))
+	require.Equal(t, id, IDFrom(cid))
+	require.Equal(t, id, IDMust(customString(id.String())))
+	require.Equal(t, id, IDMust(customBytes(id.String())))
+	require.Equal(t, id, IDMust(cid))
 }
 
 func TestIDFromAny(t *testing.T) {
@@ -1251,6 +1293,10 @@ func TestIDMust_Panics(t *testing.T) {
 	require.Panics(t, func() { IDMust(invalidVersion.Nullable()) })
 	require.Panics(t, func() { IDMustFromString("not-a-uuid") })
 
+	type customString string
+	require.Equal(t, IDMust("6ba7b810-9dad-11d1-80b4-00c04fd430c8"), IDMustFromString(customString("6ba7b810-9dad-11d1-80b4-00c04fd430c8")))
+	require.Panics(t, func() { IDMustFromString(customString("not-a-uuid")) })
+
 	// Parsed strings and bytes are no exception
 	require.Panics(t, func() { IDMust("00000000-0000-0000-0000-000000000000") })
 	require.Panics(t, func() { IDMust([]byte("00000000-0000-0000-0000-000000000000")) })
@@ -1308,4 +1354,27 @@ func TestIDFromString_InvalidEncodings(t *testing.T) {
 // leaves the attribute out instead and writes a non-nil one like MarshalText.
 func TestID_MarshalXMLAttr(t *testing.T) {
 	xmlattrtest.NilPointer(t, IDNil, IDMustFromString("6ba7b810-9dad-11d1-80b4-00c04fd430c8"))
+}
+
+func TestID_UnmarshalText_InvalidContent(t *testing.T) {
+	// Text of at least 22 bytes passes the length guard and must still
+	// fail when the encoded UUID content is invalid.
+	var id ID
+	err := id.UnmarshalText([]byte("xba7b810-9dad-11d1-80b4-00c04fd430c8"))
+	require.Error(t, err)
+	require.Equal(t, IDNil, id)
+}
+
+func TestIDFrom_CustomTypesEdgeCases(t *testing.T) {
+	type customString string
+	type customBytes []byte
+	type customUUID [16]byte
+
+	require.Equal(t, IDNil, IDFrom(customString("not-a-uuid")))
+	require.Equal(t, IDNil, IDFrom(customBytes("not-a-uuid")))
+	require.Equal(t, IDNil, IDFrom(customUUID{}))
+
+	require.Panics(t, func() { IDMust(customString("not-a-uuid")) })
+	require.Panics(t, func() { IDMust(customBytes("not-a-uuid")) })
+	require.Panics(t, func() { IDMust(customUUID{}) })
 }

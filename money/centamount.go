@@ -45,14 +45,17 @@ type NullableCentAmount = nullable.Type[CentAmount]
 
 // NullableCentAmountFrom returns a not null nullable cent amount from a value
 // using the value as the non-null value.
-func NullableCentAmountFrom(value int64) NullableCentAmount {
+func NullableCentAmountFrom[T int | int8 | int16 | int32 | int64 | uint8 | uint16 | uint32 | CentAmount](value T) NullableCentAmount {
 	return NullableCentAmount(nullable.TypeFrom(CentAmount(value)))
 }
 
 // NullableCentAmountFromPtr returns a nullable cent amount from a pointer
 // using nil as the null value.
-func NullableCentAmountFromPtr(ptr *CentAmount) NullableCentAmount {
-	return NullableCentAmount(nullable.TypeFromPtr(ptr))
+func NullableCentAmountFromPtr[T int | int8 | int16 | int32 | int64 | uint8 | uint16 | uint32 | CentAmount](ptr *T) NullableCentAmount {
+	if ptr == nil {
+		return NullableCentAmount{}
+	}
+	return NullableCentAmount(nullable.TypeFrom(CentAmount(*ptr)))
 }
 
 // ParseCentAmount parses a decimal amount from str and returns it as whole
@@ -74,12 +77,12 @@ func NullableCentAmountFromPtr(ptr *CentAmount) NullableCentAmount {
 // past the second decimal place still only decide the rounding.
 // If acceptedDecimals are passed they are matched against the decimal places of
 // the value after the exponent is applied, so "1.5e2" has 0 of them.
-func ParseCentAmount(str string, rounding RoundingMode, acceptedDecimals ...int) (CentAmount, error) {
-	str = strutil.TrimSpace(str)
+func ParseCentAmount[S ~string](str S, rounding RoundingMode, acceptedDecimals ...int) (CentAmount, error) {
+	s := strutil.TrimSpace(string(str))
 	// The exponent has to be split off before parsing because the digits are
 	// taken from the mantissa alone and because a negative exponent sign must
 	// not be mistaken for the sign of the value.
-	mantissa, exponent, err := splitDecimalExponent(str, "money.CentAmount")
+	mantissa, exponent, err := splitDecimalExponent(s, "money.CentAmount")
 	if err != nil {
 		return 0, err
 	}
@@ -91,10 +94,10 @@ func ParseCentAmount(str string, rounding RoundingMode, acceptedDecimals ...int)
 		// float.ParseDetails accepts exponent forms that splitDecimalExponent
 		// does not recognize, like "1e1e1" or "1 e3". Their digits would end up
 		// in the amount, so reject them instead of parsing them wrongly.
-		return 0, fmt.Errorf("money.CentAmount value %q has a malformed exponent", str)
+		return 0, fmt.Errorf("money.CentAmount value %q has a malformed exponent", s)
 	}
 	if math.IsNaN(f) || math.IsInf(f, 0) {
-		return 0, fmt.Errorf("can't parse %q as money.CentAmount which has no non-finite values", str)
+		return 0, fmt.Errorf("can't parse %q as money.CentAmount which has no non-finite values", s)
 	}
 	// The exponent shifts the decimal point, which is the same as moving the
 	// split point through the digit string, padding with zeros when it moves
@@ -112,11 +115,11 @@ func ParseCentAmount(str string, rounding RoundingMode, acceptedDecimals ...int)
 		digits = strings.Repeat("0", decimals-len(digits)) + digits
 	}
 	if len(acceptedDecimals) > 0 && !slices.Contains(acceptedDecimals, decimals) {
-		return 0, fmt.Errorf("parsing %q returned %d decimals which is not in the accepted list %v", str, decimals, acceptedDecimals)
+		return 0, fmt.Errorf("parsing %q returned %d decimals which is not in the accepted list %v", s, decimals, acceptedDecimals)
 	}
 	cents, ok := centsFromDecimalDigits(digits[:len(digits)-decimals], digits[len(digits)-decimals:], strings.ContainsRune(mantissa, '-'), rounding)
 	if !ok {
-		return 0, fmt.Errorf("money.CentAmount value %q does not fit the range from %d to %d cents", str, int64(MinCentAmount), int64(MaxCentAmount))
+		return 0, fmt.Errorf("money.CentAmount value %q does not fit the range from %d to %d cents", s, int64(MinCentAmount), int64(MaxCentAmount))
 	}
 	return cents, nil
 }

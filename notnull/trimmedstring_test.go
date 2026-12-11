@@ -17,7 +17,9 @@ func Test_TrimmedString_Set(t *testing.T) {
 }
 
 func Test_TrimmedString_FromAndFmt(t *testing.T) {
+	type customString string
 	assert.Equal(t, TrimmedString("hi"), TrimmedStringFrom("  hi\t"))
+	assert.Equal(t, TrimmedString("hi"), TrimmedStringFrom(customString("  hi\t")))
 	assert.Equal(t, TrimmedString("a=1"), TrimmedStringf(" a=%d ", 1))
 }
 

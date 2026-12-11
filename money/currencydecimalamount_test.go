@@ -59,6 +59,12 @@ func TestParseCurrencyDecimalAmount(t *testing.T) {
 		assert.Equal(t, c.currency, ca.Currency, "currency of %q", c.str)
 		assert.Equal(t, c.amount, ca.Amount.String(), "amount of %q", c.str)
 	}
+
+	type customString string
+	ca, err := ParseCurrencyDecimalAmount(customString("EUR 12.34"), 2)
+	require.NoError(t, err)
+	assert.Equal(t, EUR, ca.Currency)
+	assert.Equal(t, "12.34", ca.Amount.String())
 }
 
 func TestParseCurrencyDecimalAmount_acceptedDecimals(t *testing.T) {
@@ -175,4 +181,11 @@ func TestParseCurrencyDecimalAmount_scientificNotation(t *testing.T) {
 		assert.Equal(t, c.coeff, got.Amount.Coefficient(), "coefficient of %q", c.str)
 		assert.Equal(t, c.scale, got.Amount.Scale(), "scale of %q", c.str)
 	}
+}
+
+func TestCurrencyDecimalAmount_ScanOverflow(t *testing.T) {
+	// ParseAmount accepts 19-digit floats, so splitWrittenCurrencyAmount succeeds
+	// and ParseDecimalAmount surfaces the overflow error.
+	var ca CurrencyDecimalAmount
+	assert.Error(t, ca.Scan("EUR 9999999999999999999"))
 }

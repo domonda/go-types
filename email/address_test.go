@@ -34,6 +34,16 @@ func TestAddressNormalized(t *testing.T) {
 			assert.Equal(t, expected, string(result))
 		})
 	}
+
+	t.Run("NormalizedAddress custom string type", func(t *testing.T) {
+		type customString string
+		got, err := NormalizedAddress(customString("User@Example.COM"))
+		require.NoError(t, err)
+		assert.Equal(t, Address("user@example.com"), got)
+
+		_, err = NormalizedAddress(customString("not an address"))
+		assert.Error(t, err)
+	})
 }
 
 func TestAddressFrom(t *testing.T) {
@@ -547,4 +557,22 @@ func TestAddress_StrfmtScan(t *testing.T) {
 	require.NoError(t, strfmt.Scan(reflect.ValueOf(&addr).Elem(), "not an address", lenient))
 	assert.Equal(t, Address("not an address"), addr)
 	assert.Error(t, strfmt.Scan(reflect.ValueOf(&addr).Elem(), "not an address", validating))
+}
+
+func TestAddress_UnsafeRunesAndLongEncodedName(t *testing.T) {
+	// Valid address containing an unsafe rune normalizes it away on write.
+	validUnsafe := Address("Alice\u202e <Alice@Example.com>")
+	assert.Equal(t, `"Alice" <alice@example.com>`, marshalText(t, validUnsafe))
+
+	// Invalid address containing unsafe runes strips only the unsafe runes
+	// and keeps valid multibyte UTF-8 intact.
+	invalidUnsafe := Address("Jürgen\nnot-an-address")
+	assert.Equal(t, "Jürgennot-an-address", marshalText(t, invalidUnsafe))
+
+	// Multi-byte UTF-8 name exceeding maxBytes with RFC-special chars triggers
+	// encodedName and splits on a UTF-8 rune boundary.
+	longName := strings.Repeat("ä", 23) + " (a; b)"
+	ascii := Address(longName + " <user@example.com>").ASCII()
+	assert.Contains(t, ascii, "=?utf-8?b?")
+	assert.True(t, strings.HasSuffix(ascii, " <user@example.com>"))
 }

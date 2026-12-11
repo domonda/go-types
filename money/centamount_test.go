@@ -62,6 +62,11 @@ func TestParseCentAmount(t *testing.T) {
 
 		_, err = ParseCentAmount("123.4", RoundHalfAwayFromZero, 0, 2)
 		assert.Error(t, err)
+
+		type customString string
+		parsed, err = ParseCentAmount(customString(" 12.34 "), RoundHalfAwayFromZero, 2)
+		require.NoError(t, err)
+		assert.Equal(t, CentAmount(1234), parsed)
 	})
 
 	t.Run("rounding mode is honored", func(t *testing.T) {
@@ -680,9 +685,18 @@ func TestCentAmount_JSON(t *testing.T) {
 }
 
 func TestNullableCentAmount(t *testing.T) {
-	assert.True(t, NullableCentAmountFromPtr(nil).IsNull())
+	assert.True(t, NullableCentAmountFromPtr[CentAmount](nil).IsNull())
+	assert.True(t, NullableCentAmountFromPtr[int64](nil).IsNull())
 	assert.Equal(t, CentAmount(123), NullableCentAmountFrom(123).Get())
+	assert.Equal(t, CentAmount(123), NullableCentAmountFrom(CentAmount(123)).Get())
+	assert.Equal(t, CentAmount(8), NullableCentAmountFrom(uint8(8)).Get())
+	assert.Equal(t, CentAmount(16), NullableCentAmountFrom(uint16(16)).Get())
+	assert.Equal(t, CentAmount(32), NullableCentAmountFrom(uint32(32)).Get())
 	assert.Equal(t, CentAmount(123), NullableCentAmountFromPtr(new(CentAmount(123))).Get())
+	assert.Equal(t, CentAmount(123), NullableCentAmountFromPtr(new(int64(123))).Get())
+	assert.Equal(t, CentAmount(8), NullableCentAmountFromPtr(new(uint8(8))).Get())
+	assert.Equal(t, CentAmount(16), NullableCentAmountFromPtr(new(uint16(16))).Get())
+	assert.Equal(t, CentAmount(32), NullableCentAmountFromPtr(new(uint32(32))).Get())
 }
 
 func TestCentAmount_SplitEqually_noSignFlip(t *testing.T) {
@@ -1034,6 +1048,17 @@ func BenchmarkCentAmount_DividedByRate(b *testing.B) {
 		benchCents[i%len(benchCents)].DividedByRate(benchRates[i%len(benchRates)])
 		i++
 	}
+}
+
+func TestNullableCentAmountFrom_AllIntegerTypes(t *testing.T) {
+	assert.Equal(t, NullableCentAmountFrom(CentAmount(-1)), NullableCentAmountFrom(int(-1)))
+	assert.Equal(t, NullableCentAmountFrom(CentAmount(-8)), NullableCentAmountFrom(int8(-8)))
+	assert.Equal(t, NullableCentAmountFrom(CentAmount(-16)), NullableCentAmountFrom(int16(-16)))
+	assert.Equal(t, NullableCentAmountFrom(CentAmount(-32)), NullableCentAmountFrom(int32(-32)))
+	assert.Equal(t, NullableCentAmountFrom(CentAmount(64)), NullableCentAmountFrom(int64(64)))
+	assert.Equal(t, NullableCentAmountFrom(CentAmount(8)), NullableCentAmountFrom(uint8(8)))
+	assert.Equal(t, NullableCentAmountFrom(CentAmount(16)), NullableCentAmountFrom(uint16(16)))
+	assert.Equal(t, NullableCentAmountFrom(CentAmount(32)), NullableCentAmountFrom(uint32(32)))
 }
 
 func BenchmarkCentAmount_Percentage(b *testing.B) {

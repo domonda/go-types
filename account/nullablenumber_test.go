@@ -36,12 +36,69 @@ func TestNullableNumberFrom(t *testing.T) {
 			assert.Equal(t, tt.want, got)
 		})
 	}
+
+	type customString string
+	got, err := NullableNumberFrom(customString(" 123/4 "))
+	require.NoError(t, err)
+	assert.Equal(t, NullableNumber("123/4"), got)
 }
 
 func TestNullableNumberFromUint(t *testing.T) {
+	type customUint uint
 	// 0 is interpreted as NULL for the nullable type
-	assert.Equal(t, NumberNull, NullableNumberFromUint(0))
-	assert.Equal(t, NullableNumber("42"), NullableNumberFromUint(42))
+	assert.Equal(t, NumberNull, NullableNumberFromUint(uint(0)))
+	assert.Equal(t, NumberNull, NullableNumberFromUint(uint64(0)))
+	assert.Equal(t, NullableNumber("8"), NullableNumberFromUint(uint8(8)))
+	assert.Equal(t, NullableNumber("16"), NullableNumberFromUint(uint16(16)))
+	assert.Equal(t, NullableNumber("32"), NullableNumberFromUint(uint32(32)))
+	assert.Equal(t, NullableNumber("42"), NullableNumberFromUint(uint64(42)))
+	assert.Equal(t, NullableNumber("64"), NullableNumberFromUint(uintptr(64)))
+	assert.Equal(t, NullableNumber("99"), NullableNumberFromUint(customUint(99)))
+}
+
+func TestNullableNumberFromInt(t *testing.T) {
+	type customInt int
+
+	// 0 is interpreted as NULL for the nullable type
+	got, err := NullableNumberFromInt(0)
+	require.NoError(t, err)
+	assert.Equal(t, NumberNull, got)
+
+	got, err = NullableNumberFromInt(int64(0))
+	require.NoError(t, err)
+	assert.Equal(t, NumberNull, got)
+
+	got, err = NullableNumberFromInt(int8(8))
+	require.NoError(t, err)
+	assert.Equal(t, NullableNumber("8"), got)
+
+	got, err = NullableNumberFromInt(int16(16))
+	require.NoError(t, err)
+	assert.Equal(t, NullableNumber("16"), got)
+
+	got, err = NullableNumberFromInt(int32(32))
+	require.NoError(t, err)
+	assert.Equal(t, NullableNumber("32"), got)
+
+	got, err = NullableNumberFromInt(int64(math.MaxInt64))
+	require.NoError(t, err)
+	assert.Equal(t, NullableNumber("9223372036854775807"), got)
+
+	got, err = NullableNumberFromInt(customInt(99))
+	require.NoError(t, err)
+	assert.Equal(t, NullableNumber("99"), got)
+
+	got, err = NullableNumberFromInt(-1)
+	require.ErrorIs(t, err, ErrInvalidNumber)
+	assert.Equal(t, NumberNull, got)
+
+	got, err = NullableNumberFromInt(int8(-8))
+	require.ErrorIs(t, err, ErrInvalidNumber)
+	assert.Equal(t, NumberNull, got)
+
+	got, err = NullableNumberFromInt(int64(math.MinInt64))
+	require.ErrorIs(t, err, ErrInvalidNumber)
+	assert.Equal(t, NumberNull, got)
 }
 
 func TestNullableNumber_Valid(t *testing.T) {

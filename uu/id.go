@@ -11,6 +11,7 @@ import (
 	"encoding/xml"
 	"fmt"
 	"hash"
+	"reflect"
 	"strings"
 	"sync"
 	"time"
@@ -282,15 +283,15 @@ func IDFromBytesOrNil(s []byte) ID {
 //   - "a3fW6RxSR_amqRvJxqIi2g" (base64 URL encoding)
 //
 // The function automatically strips surrounding double quotes or braces before parsing.
-func IDFromString(s string) (ID, error) {
+func IDFromString[S ~string](str S) (ID, error) {
 	// Check string length upfront because IDFromBytes parses
 	// 16 bytes as binary representation, which is not valid for strings.
-	if len(s) < 22 {
-		return IDNil, fmt.Errorf("invalid UUID length %d: %q", len(s), s)
+	if len(str) < 22 {
+		return IDNil, fmt.Errorf("invalid UUID length %d: %q", len(str), string(str))
 	}
 	// A specialized string implementation would not be faster
 	// because the Hex and Base64 parsing functions require []byte anyways
-	return IDFromBytes([]byte(s))
+	return IDFromBytes([]byte(str))
 }
 
 // IDFromStringOrNil parses a string as UUID supporting multiple formats,
@@ -302,8 +303,8 @@ func IDFromString(s string) (ID, error) {
 //   - 36 characters: Standard dashed format
 //   - URN format: "urn:uuid:" prefix followed by dashed format
 //   - Optional surrounding quotes "" or braces {}
-func IDFromStringOrNil(input string) ID {
-	id, err := IDFromString(input)
+func IDFromStringOrNil[S ~string](str S) ID {
+	id, err := IDFromString(str)
 	if err != nil {
 		return IDNil
 	}
@@ -319,8 +320,8 @@ func IDFromStringOrNil(input string) ID {
 //   - 36 characters: Standard dashed format
 //   - URN format: "urn:uuid:" prefix followed by dashed format
 //   - Optional surrounding quotes "" or braces {}
-func IDMustFromString(input string) ID {
-	id, err := IDFromString(input)
+func IDMustFromString[S ~string](str S) ID {
+	id, err := IDFromString(str)
 	if err != nil {
 		panic(err)
 	}
@@ -382,7 +383,34 @@ func IDFromAny(val any) (ID, error) {
 // IDSource is a type constraint that covers all types that can be converted
 // to an ID by the generic IDFrom, IDMust, and related functions.
 type IDSource interface {
-	string | []byte | ID | NullableID | [16]byte
+	~string | ~[]byte | ~[16]byte
+}
+
+func parseIDSource[T IDSource](val T) (ID, error) {
+	switch x := any(val).(type) {
+	case string:
+		return IDFromString(x)
+	case []byte:
+		return IDFromBytes(x)
+	case ID:
+		return x, nil
+	case NullableID:
+		return ID(x), nil
+	case [16]byte:
+		return ID(x), nil
+	default:
+		v := reflect.ValueOf(val)
+		switch v.Kind() {
+		case reflect.String:
+			return IDFromString(v.String())
+		case reflect.Slice:
+			return IDFromBytes(v.Bytes())
+		default: // ~[16]byte
+			var id ID
+			reflect.Copy(reflect.ValueOf(&id).Elem(), v)
+			return id, nil
+		}
+	}
 }
 
 // IDFrom converts val to an ID or returns IDNil
@@ -390,9 +418,9 @@ type IDSource interface {
 // The returned ID is not validated.
 //
 // Supported types (via IDSource constraint):
-//   - string: parsed using IDFromStringOrNil (supports all format variations)
-//   - []byte: parsed using IDFromBytesOrNil (supports all format variations)
-//   - ID, NullableID, [16]byte: directly converted
+//   - ~string: parsed using IDFromStringOrNil (supports all format variations)
+//   - ~[]byte: parsed using IDFromBytesOrNil (supports all format variations)
+//   - ~[16]byte (including ID, NullableID, [16]byte): directly converted
 //
 // For string and []byte inputs, supports:
 //   - Binary format (16 bytes for []byte only)
@@ -402,29 +430,20 @@ type IDSource interface {
 //   - URN format with "urn:uuid:" prefix
 //   - Optional surrounding quotes "" or braces {}
 func IDFrom[T IDSource](val T) ID {
-	switch x := any(val).(type) {
-	case string:
-		return IDFromStringOrNil(x)
-	case []byte:
-		return IDFromBytesOrNil(x)
-	case ID:
-		return x
-	case NullableID:
-		return ID(x)
-	case [16]byte:
-		return ID(x)
-	default:
+	id, err := parseIDSource(val)
+	if err != nil {
 		return IDNil
 	}
+	return id
 }
 
 // IDMust converts val to an ID or panics
 // if the conversion is not possible or the ID is not valid.
 //
 // Supported types (via IDSource constraint):
-//   - string: parsed using IDFromString (supports all format variations) and validated
-//   - []byte: parsed using IDFromBytes (supports all format variations) and validated
-//   - ID, NullableID, [16]byte: validated and converted
+//   - ~string: parsed using IDFromString (supports all format variations) and validated
+//   - ~[]byte: parsed using IDFromBytes (supports all format variations) and validated
+//   - ~[16]byte (including ID, NullableID, [16]byte): validated and converted
 //
 // For string and []byte inputs, supports:
 //   - Binary format (16 bytes for []byte only)
@@ -434,43 +453,14 @@ func IDFrom[T IDSource](val T) ID {
 //   - URN format with "urn:uuid:" prefix
 //   - Optional surrounding quotes "" or braces {}
 func IDMust[T IDSource](val T) ID {
-	switch x := any(val).(type) {
-	case string:
-		id, err := IDFromString(x)
-		if err != nil {
-			panic(err)
-		}
-		if err := id.Validate(); err != nil {
-			panic(err)
-		}
-		return id
-	case []byte:
-		id, err := IDFromBytes(x)
-		if err != nil {
-			panic(err)
-		}
-		if err := id.Validate(); err != nil {
-			panic(err)
-		}
-		return id
-	case ID:
-		if err := x.Validate(); err != nil {
-			panic(err)
-		}
-		return x
-	case NullableID:
-		if err := x.Validate(); err != nil {
-			panic(err)
-		}
-		return ID(x)
-	case [16]byte:
-		if err := ID(x).Validate(); err != nil {
-			panic(err)
-		}
-		return ID(x)
-	default:
-		panic(fmt.Errorf("uu.IDMust type not supported: %T", val))
+	id, err := parseIDSource(val)
+	if err != nil {
+		panic(err)
 	}
+	if err := id.Validate(); err != nil {
+		panic(err)
+	}
+	return id
 }
 
 // Version returns algorithm version used to generate UUID.

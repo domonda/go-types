@@ -52,6 +52,26 @@ func TestParseCode(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("custom string type", func(t *testing.T) {
+		type customString string
+		got, err := ParseCode(customString("DE"))
+		if err != nil || got != DE {
+			t.Errorf("ParseCode(customString(\"DE\")) = (%v, %v), want (%v, nil)", got, err, DE)
+		}
+		got, err = ParseCode(customString(" AUT "))
+		if err != nil || got != AT {
+			t.Errorf("ParseCode(customString(\" AUT \")) = (%v, %v), want (%v, nil)", got, err, AT)
+		}
+		got, err = ParseCode(customString("Germany"))
+		if err != nil || got != DE {
+			t.Errorf("ParseCode(customString(\"Germany\")) = (%v, %v), want (%v, nil)", got, err, DE)
+		}
+		got, err = ParseCode(customString("Atlantis"))
+		if err == nil || got != "Atlantis" {
+			t.Errorf("ParseCode(customString(\"Atlantis\")) = (%v, %v), want (\"Atlantis\", err)", got, err)
+		}
+	})
 }
 
 func TestCode_Normalized(t *testing.T) {

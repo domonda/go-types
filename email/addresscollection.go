@@ -39,8 +39,8 @@ import (
 //
 // Use ParseAddressList or AddressList.SplitNormalized to get the
 // entries parsed and normalized.
-func SplitAddressList(list string) []Address {
-	trimmed := strutil.TrimSpace(list)
+func SplitAddressList[S ~string](list S) []Address {
+	trimmed := strutil.TrimSpace(string(list))
 	if trimmed == "" || isPlaceholderList(trimmed) {
 		return nil
 	}

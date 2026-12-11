@@ -361,7 +361,7 @@ func (a DecimalAmount) IsInf(sign int) bool {
 //
 // An error is returned if the value needs more than MaxDecimalAmountScale
 // decimal places or does not fit the coefficient range.
-func ParseDecimalAmount(str string, acceptedDecimals ...int) (DecimalAmount, error) {
+func ParseDecimalAmount[S ~string](str S, acceptedDecimals ...int) (DecimalAmount, error) {
 	// Trim once here so that no later step has to cope with padding. This uses
 	// the same trimming as float.ParseDetails, which also strips the BOM and
 	// zero-width runes that CSV and spreadsheet exports carry, so the exponent
@@ -369,21 +369,21 @@ func ParseDecimalAmount(str string, acceptedDecimals ...int) (DecimalAmount, err
 	// exponent grammar strict: after trimming, any remaining space next to the
 	// exponent digits is a syntax error rather than padding, which makes
 	// "1e 2" invalid just like "1 e2" already is.
-	str = strutil.TrimSpace(str)
+	s := strutil.TrimSpace(string(str))
 	// The long "Infinity" spellings are not recognized by float.ParseDetails but
 	// are the PostgreSQL numeric literals emitted by Value.
-	switch str {
+	switch s {
 	case "Infinity", "+Infinity", "-Infinity":
 		if len(acceptedDecimals) > 0 {
-			return DecimalAmount{}, errNonFiniteNotAccepted(str, acceptedDecimals)
+			return DecimalAmount{}, errNonFiniteNotAccepted(s, acceptedDecimals)
 		}
-		return decimalInf(str == "-Infinity"), nil
+		return decimalInf(s == "-Infinity"), nil
 	}
 	// The exponent has to be split off before parsing because the coefficient is
 	// built from all digit runes of the mantissa, which must not include the
 	// exponent digits, and because a negative exponent sign must not be mistaken
 	// for the sign of the value.
-	mantissa, exponent, err := splitDecimalExponent(str, "money.DecimalAmount")
+	mantissa, exponent, err := splitDecimalExponent(s, "money.DecimalAmount")
 	if err != nil {
 		return DecimalAmount{}, err
 	}
@@ -395,10 +395,10 @@ func ParseDecimalAmount(str string, acceptedDecimals ...int) (DecimalAmount, err
 		// float.ParseDetails accepts exponent forms that splitDecimalExponent
 		// does not recognize, like "1e1e1" or "1 e3". Their digits would end up
 		// in the coefficient, so reject them instead of parsing them wrongly.
-		return DecimalAmount{}, fmt.Errorf("money.DecimalAmount value %q has a malformed exponent", str)
+		return DecimalAmount{}, fmt.Errorf("money.DecimalAmount value %q has a malformed exponent", s)
 	}
 	if len(acceptedDecimals) > 0 && (math.IsNaN(f) || math.IsInf(f, 0)) {
-		return DecimalAmount{}, errNonFiniteNotAccepted(str, acceptedDecimals)
+		return DecimalAmount{}, errNonFiniteNotAccepted(s, acceptedDecimals)
 	}
 	if math.IsNaN(f) {
 		return DecimalAmountNaN(), nil
@@ -407,7 +407,7 @@ func ParseDecimalAmount(str string, acceptedDecimals ...int) (DecimalAmount, err
 		return decimalInf(math.Signbit(f)), nil
 	}
 	if decimals > MaxDecimalAmountScale {
-		return DecimalAmount{}, fmt.Errorf("money.DecimalAmount supports at most %d decimal places but %q has %d", MaxDecimalAmountScale, str, decimals)
+		return DecimalAmount{}, fmt.Errorf("money.DecimalAmount supports at most %d decimal places but %q has %d", MaxDecimalAmountScale, s, decimals)
 	}
 	// The coefficient is exactly the sequence of all digit runes of the mantissa
 	// and decimals (from ParseDetails) is the matching scale.
@@ -436,7 +436,7 @@ func ParseDecimalAmount(str string, acceptedDecimals ...int) (DecimalAmount, err
 	}
 	coefficient, err := strconv.ParseInt(digits, 10, 64)
 	if err != nil {
-		return DecimalAmount{}, fmt.Errorf("money.DecimalAmount value %q is too large: %w", str, err)
+		return DecimalAmount{}, fmt.Errorf("money.DecimalAmount value %q is too large: %w", s, err)
 	}
 	if strings.ContainsRune(mantissa, '-') {
 		coefficient = -coefficient
@@ -452,20 +452,20 @@ func ParseDecimalAmount(str string, acceptedDecimals ...int) (DecimalAmount, err
 		scale--
 	}
 	if scale > MaxDecimalAmountScale {
-		return DecimalAmount{}, fmt.Errorf("money.DecimalAmount supports at most %d decimal places but %q needs %d", MaxDecimalAmountScale, str, scale)
+		return DecimalAmount{}, fmt.Errorf("money.DecimalAmount supports at most %d decimal places but %q needs %d", MaxDecimalAmountScale, s, scale)
 	}
 	// A negative scale is folded into the coefficient, which may overflow.
 	for ; scale < 0; scale++ {
 		if coefficient < minDecimalAmountCoefficient/10 || coefficient > maxDecimalAmountCoefficient/10 {
-			return DecimalAmount{}, fmt.Errorf("money.DecimalAmount value %q does not fit the representable range", str)
+			return DecimalAmount{}, fmt.Errorf("money.DecimalAmount value %q does not fit the representable range", s)
 		}
 		coefficient *= 10
 	}
 	if coefficient < minDecimalAmountCoefficient || coefficient > maxDecimalAmountCoefficient {
-		return DecimalAmount{}, fmt.Errorf("money.DecimalAmount value %q does not fit the representable range", str)
+		return DecimalAmount{}, fmt.Errorf("money.DecimalAmount value %q does not fit the representable range", s)
 	}
 	if len(acceptedDecimals) > 0 && !slices.Contains(acceptedDecimals, scale) {
-		return DecimalAmount{}, fmt.Errorf("parsing %q returned %d decimals which is not in the accepted list %v", str, scale, acceptedDecimals)
+		return DecimalAmount{}, fmt.Errorf("parsing %q returned %d decimals which is not in the accepted list %v", s, scale, acceptedDecimals)
 	}
 	return packDecimalAmount(coefficient, scale), nil
 }

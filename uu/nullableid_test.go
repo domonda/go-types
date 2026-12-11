@@ -78,6 +78,13 @@ func TestNullableIDFromString(t *testing.T) {
 		_, err := NullableIDFromString("")
 		require.Error(t, err, "should return error for empty string")
 	})
+
+	t.Run("custom string type", func(t *testing.T) {
+		type customString string
+		parsed, err := NullableIDFromString(customString("6ba7b810-9dad-11d1-80b4-00c04fd430c8"))
+		require.NoError(t, err)
+		require.Equal(t, NullableID(u), parsed)
+	})
 }
 
 func TestNullableIDFromStringOrNull(t *testing.T) {
@@ -131,6 +138,12 @@ func TestNullableIDFromStringOrNull(t *testing.T) {
 		parsed := NullableIDFromStringOrNull("invalid-uuid")
 		require.Equal(t, IDNull, parsed, "should return IDNull on error")
 		require.True(t, parsed.IsNull(), "should be null")
+	})
+
+	t.Run("custom string type", func(t *testing.T) {
+		type customString string
+		require.Equal(t, NullableID(u), NullableIDFromStringOrNull(customString("6ba7b810-9dad-11d1-80b4-00c04fd430c8")))
+		require.Equal(t, IDNull, NullableIDFromStringOrNull(customString("bad")))
 	})
 }
 
@@ -220,6 +233,25 @@ func TestNullableIDFromPtr(t *testing.T) {
 		parsed := NullableIDFromPtr(nil)
 		require.Equal(t, IDNull, parsed, "should return IDNull for nil pointer")
 		require.True(t, parsed.IsNull(), "should be null")
+	})
+
+	t.Run("custom ~[16]byte and ~[]byte types", func(t *testing.T) {
+		type customUUID [16]byte
+		type customBytes []byte
+		type customString string
+
+		cid := customUUID(u)
+		got, err := NullableIDFromBytes(customBytes(u.String()))
+		require.NoError(t, err)
+		require.Equal(t, NullableID(u), got)
+
+		require.Equal(t, NullableID(u), NullableIDMust(customString(u.String())))
+		require.Equal(t, NullableID(u), NullableIDMust(customBytes(u.String())))
+		require.Equal(t, NullableID(u), NullableIDMust(cid))
+		require.Equal(t, IDNull, NullableIDMust(customUUID{}))
+		require.Equal(t, IDNull, NullableIDMust(customString(IDNil.String())))
+		require.Panics(t, func() { NullableIDMust(customString("not-a-uuid")) })
+		require.Panics(t, func() { NullableIDMust(customBytes("not-a-uuid")) })
 	})
 
 	t.Run("pointer to Nil UUID becomes null", func(t *testing.T) {

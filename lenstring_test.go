@@ -63,7 +63,8 @@ func TestLenString_ImplementsValidatable(t *testing.T) {
 // MustLenString: NewLenString must not reject out-of-bounds input,
 // so callers can construct first and validate separately.
 func TestNewLenString_DoesNotValidate(t *testing.T) {
-	s := NewLenString("too long", 0, 3)
+	type customString string
+	s := NewLenString(customString("too long"), 0, 3)
 	if s == nil {
 		t.Fatal("NewLenString() = nil")
 	}
@@ -78,9 +79,13 @@ func TestNewLenString_DoesNotValidate(t *testing.T) {
 // TestMustLenString checks that MustLenString only returns values that
 // satisfy their constraints and panics otherwise.
 func TestMustLenString(t *testing.T) {
+	type customString string
 	s := MustLenString("abc", 1, 3)
 	if s.String() != "abc" || s.MinLen() != 1 || s.MaxLen() != 3 {
 		t.Errorf("MustLenString() = {%q, %d, %d}, want {%q, 1, 3}", s.String(), s.MinLen(), s.MaxLen(), "abc")
+	}
+	if cs := MustLenString(customString("abc"), 1, 3); cs.String() != "abc" {
+		t.Errorf("MustLenString(customString) = %q, want %q", cs.String(), "abc")
 	}
 
 	for _, tt := range []struct {

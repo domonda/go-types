@@ -226,6 +226,14 @@ func Test_NormalizeVATID(t *testing.T) {
 			t.Errorf("NormalizeVATID(%s): %s != %s", string(testID), string(result), refID)
 		}
 	}
+
+	type customString string
+	got, err := NormalizeVATID(customString("atu 10223006"))
+	require.NoError(t, err)
+	assert.Equal(t, ID("ATU10223006"), got)
+
+	_, err = NormalizeVATID(customString("invalid"))
+	assert.Error(t, err)
 }
 
 func Test_VATIDValid(t *testing.T) {
