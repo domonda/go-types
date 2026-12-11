@@ -67,6 +67,15 @@ func NumberFromUint[U ~uint | ~uint8 | ~uint16 | ~uint32 | ~uint64 | ~uintptr](u
 	return Number(strconv.FormatUint(uint64(u), 10))
 }
 
+// NumberFromInt creates a Number from a non-negative signed integer value.
+// Returns a wrapped ErrInvalidNumber if i is negative.
+func NumberFromInt[I ~int | ~int8 | ~int16 | ~int32 | ~int64](i I) (Number, error) {
+	if i < 0 {
+		return "", fmt.Errorf("%w: %d", ErrInvalidNumber, int64(i))
+	}
+	return Number(strconv.FormatInt(int64(i), 10)), nil
+}
+
 // Valid returns true if the Number matches the regular expression pattern.
 // The pattern allows alphanumeric characters and special characters like
 // underscores, hyphens, forward slashes, colons, periods, semicolons, and commas.

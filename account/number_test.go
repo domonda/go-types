@@ -139,6 +139,46 @@ func TestNumberFromUint(t *testing.T) {
 	assert.Equal(t, Number("99"), NumberFromUint(customUint(99)))
 }
 
+func TestNumberFromInt(t *testing.T) {
+	type customInt int
+
+	got, err := NumberFromInt(0)
+	require.NoError(t, err)
+	assert.Equal(t, Number("0"), got, "a non nullable Number keeps 0 as value")
+
+	got, err = NumberFromInt(int8(8))
+	require.NoError(t, err)
+	assert.Equal(t, Number("8"), got)
+
+	got, err = NumberFromInt(int16(16))
+	require.NoError(t, err)
+	assert.Equal(t, Number("16"), got)
+
+	got, err = NumberFromInt(int32(32))
+	require.NoError(t, err)
+	assert.Equal(t, Number("32"), got)
+
+	got, err = NumberFromInt(int64(math.MaxInt64))
+	require.NoError(t, err)
+	assert.Equal(t, Number("9223372036854775807"), got)
+
+	got, err = NumberFromInt(customInt(99))
+	require.NoError(t, err)
+	assert.Equal(t, Number("99"), got)
+
+	got, err = NumberFromInt(-1)
+	require.ErrorIs(t, err, ErrInvalidNumber)
+	assert.Equal(t, Number(""), got)
+
+	got, err = NumberFromInt(int8(-8))
+	require.ErrorIs(t, err, ErrInvalidNumber)
+	assert.Equal(t, Number(""), got)
+
+	got, err = NumberFromInt(int64(math.MinInt64))
+	require.ErrorIs(t, err, ErrInvalidNumber)
+	assert.Equal(t, Number(""), got)
+}
+
 func TestNumber_HasPrefixSuffix(t *testing.T) {
 	n := Number("AT-123/4")
 	assert.True(t, n.HasPrefix("AT-"))

@@ -56,6 +56,19 @@ func NullableNumberFromUint[U ~uint | ~uint8 | ~uint16 | ~uint32 | ~uint64 | ~ui
 	return NullableNumber(strconv.FormatUint(uint64(u), 10))
 }
 
+// NullableNumberFromInt returns a NullableNumber
+// for the passed non-negative signed integer interpreting 0 as null.
+// Returns a wrapped ErrInvalidNumber if i is negative.
+func NullableNumberFromInt[I ~int | ~int8 | ~int16 | ~int32 | ~int64](i I) (NullableNumber, error) {
+	if i < 0 {
+		return NumberNull, fmt.Errorf("%w: %d", ErrInvalidNumber, int64(i))
+	}
+	if i == 0 {
+		return NumberNull, nil
+	}
+	return NullableNumber(strconv.FormatInt(int64(i), 10)), nil
+}
+
 // Valid returns true if the NullableNumber is null (see IsNull)
 // or matches NumberRegexp (DefaultNumberRegex unless reassigned).
 func (n NullableNumber) Valid() bool {

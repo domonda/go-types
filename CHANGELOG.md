@@ -9,6 +9,10 @@ See [TODOS.md](./TODOS.md) for what still blocks a `v1.0.0` cut.
 
 ## [1.0.0-beta.3] - 2026-12-10
 
+### Added
+
+- `account.NumberFromInt` and `account.NullableNumberFromInt` constructors accepting any signed integer type (`~int | ~int8 | ~int16 | ~int32 | ~int64`), rejecting negative values with `account.ErrInvalidNumber` and mapping `0` to `NumberNull` for `NullableNumber`.
+
 ### Changed
 
 - **Generic string and slice constructors and parsers**: Constructors, normalizers, and parsers across `account`, `bank`, `country`, `date`, `email`, `language`, `money`, `notnull`, `nullable`, `uu`, `vat`, and root `LenString` now accept any `[S ~string]` type (and `uu.IDSource` now accepts `~string | ~[]byte | ~[16]byte`) without manual conversion. Slice-taking constructors (`uu.IDSliceFromStrings`, `uu.MakeIDSetFromStrings`, `notnull.SQLArrayLiteral`, `nullable.SQLArrayLiteral`, `email.UniqueNormalizedAddressSlice`, `email.AddressListJoin`, `email.NormalizedAddressSet`, `email.NormalizedAddressPartSet`) reinterpret `[]S` zero-copy via `strutil.ConvertSlice`.

@@ -40,8 +40,10 @@ Errors wrap the sentinels with `%w`, so `errors.Is(err, account.ErrInvalidNumber
 |---------------------------------------------------|----------------------------------------------------|
 | `NumberFrom(str) (Number, error)`                 | Trims whitespace and validates. `""` is an error.  |
 | `NumberFromUint(u) Number`                        | Decimal string from any unsigned integer (`uint(0)` gives `"0"`). |
+| `NumberFromInt(i) (Number, error)`                | Decimal string from any non-negative signed integer (`0` gives `"0"`, negative returns `ErrInvalidNumber`). |
 | `NullableNumberFrom(str) (NullableNumber, error)` | Trims whitespace and validates. `""` and whitespace give `NumberNull`. |
 | `NullableNumberFromUint(u) NullableNumber`        | Decimal string from any unsigned integer (`uint(0)` gives `NumberNull`). |
+| `NullableNumberFromInt(i) (NullableNumber, error)` | Decimal string from any non-negative signed integer (`0` gives `NumberNull`, negative returns `ErrInvalidNumber`). |
 
 ## Methods
 
