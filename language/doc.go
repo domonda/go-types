@@ -10,8 +10,7 @@
 // [Code.Valid] and [Code.Validate] normalize first and accept every
 // spelling that [Code.Normalized] accepts. Reading and [Code.Value] only
 // trim, so "EN" stays "EN". Call [Code.Normalized] for the ISO 639-1 code.
-// [Code.ValidAndNormalized]
-// only accepts a canonical lower-case code.
+// [Code.ValidAndNormalized] only accepts a canonical lower-case code.
 //
 // The package includes:
 //   - [Code] with SQL Scan and Value methods, where [Null] is SQL NULL

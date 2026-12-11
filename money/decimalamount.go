@@ -39,9 +39,9 @@ var (
 )
 
 // RoundingMode selects how a value that cannot be represented exactly at the
-// target scale is rounded. It is used by every DecimalAmount operation that may
-// round: RoundToDecimals, RoundToCents, RoundToInt, the float conversions, and
-// Mul/Div when the exact result needs more precision than is representable.
+// target scale is rounded. It is used by DecimalAmount operations that may
+// round (RoundToDecimals, RoundToCents, RoundToInt, Mul/Div, CentAmount),
+// Amount.CentAmount, Amount.DecimalAmount, and ParseCentAmount.
 type RoundingMode uint8
 
 const (
@@ -1125,9 +1125,9 @@ func (a DecimalAmount) FormatSep(thousandsSep, decimalSep rune) string {
 //	%d      integer part, rounded to zero decimals
 //
 // The '+' and ' ' flags control the sign of positive values, the '#' flag
-// groups the integer part with ',' thousands separators (for %v, %s, %f and
-// %d), and the width with the '-' and '0' flags controls padding. Formatting
-// never panics.
+// groups the integer part with ',' thousands separators (for %s, %q, %f, %F,
+// and %d; %#v prints GoString), and the width with the '-' and '0' flags
+// controls padding. Formatting never panics.
 //
 // For %v the '+' flag is ignored because %+v means "add field names" in fmt,
 // which passes the flag on to the fields of a struct, so a struct with a
@@ -1388,8 +1388,8 @@ func (a *DecimalAmount) ScanString(source string, validate bool) error {
 	return nil
 }
 
-// JSONSchema returns the JSON Schema for a DecimalAmount as a numeric type,
-// matching the JSON number produced by MarshalJSON.
+// JSONSchema returns the JSON Schema for a DecimalAmount as either a number
+// (finite values) or a string ("NaN", "Inf", "-Inf"), matching MarshalJSON.
 func (DecimalAmount) JSONSchema() *jsonschema.Schema {
 	// Finite values marshal as a JSON number; non-finite values marshal as the
 	// quoted strings "NaN", "Inf" or "-Inf", so the schema allows either.

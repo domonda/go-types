@@ -186,7 +186,7 @@ func (q *queue[T]) Cap() int {
 // returns.
 //
 // A consumer reading concurrently with Close may still win some of the items
-// staged in the channel (up to ChanLen of them) before the queue discards
+// staged or in flight (up to ChanLen+1 of them) before the queue discards
 // them; the discard guarantee covers the queue's own backlog, not an actively
 // racing consumer. Add is a no-op afterwards. Close is idempotent.
 func (q *queue[T]) Close() {

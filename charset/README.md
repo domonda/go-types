@@ -2,7 +2,7 @@
 
 Character encoding helpers for text from external sources: detect and strip a Unicode Byte Order Mark (BOM), convert between UTF-8 and UTF-16, UTF-32, or a legacy charset, look up an encoding by the charset label of an HTTP or MIME header, and guess the encoding of BOM-less data by counting key words. Every conversion goes through UTF-8 byte slices.
 
-```
+```go
 import "github.com/domonda/go-types/charset"
 ```
 
@@ -37,7 +37,7 @@ All encodings returned by this package are safe for concurrent use. The ones bas
 4. A `charmap` display name (`windows 1252`) returns that charset with its display name.
 5. `ISO-8859-6E`, `ISO-8859-6I`, `ISO-8859-8E`, and `ISO-8859-8I` return ISO 8859-6 or ISO 8859-8 under that name.
 6. Any other name is looked up as IANA charset label with `golang.org/x/text/encoding/ianaindex`, as found in `Content-Type: text/plain; charset=...` headers. A label of an encoding listed by `EncodingNames` returns that encoding with its display name: `windows-1252` gives `Windows 1252`, `latin1` and `ISO-8859-1` give `ISO 8859-1`, `csUTF8` gives `UTF-8`. Other supported IANA charsets, including multi-byte ones, are named by their MIME name: `US-ASCII`, `Shift_JIS`, `UTF-16`.
-7. Everything else returns the error `encoding not found: "cp1252"`.
+7. Everything else returns an error like `encoding not found: "cp1252"`.
 
 What the encodings do:
 
@@ -67,13 +67,13 @@ Any other value prints as `Invalid BOM: [...]`.
 
 | Function / Method                                  | Description                                        |
 |----------------------------------------------------|----------------------------------------------------|
-| `BOMOfBytes(b) BOM`, `BOMOfString(s) BOM`          | The BOM at the start, `NoBOM` if none. 4 byte BOMs are checked before 2 byte ones. |
-| `SplitBOM(b) (BOM, []byte)`                        | The detected BOM and the bytes after it.           |
-| `TrimBOM(b, bom) []byte`                           | Removes `bom` if `b` starts with it. Any other BOM is kept, `NoBOM` removes nothing. |
-| `DecodeWithBOM(b) ([]byte, error)`, `DecodeStringWithBOM(b) (string, error)` | `SplitBOM`, then decode the rest in the encoding of the BOM. Without a BOM the data is returned as UTF-8 unchanged. |
+| `BOMOfBytes(b []byte) BOM`, `BOMOfString(s string) BOM` | The BOM at the start, `NoBOM` if none. 4 byte BOMs are checked before 2 byte ones. |
+| `SplitBOM(b []byte) (BOM, []byte)`                 | The detected BOM and the bytes after it.           |
+| `TrimBOM(b []byte, bom BOM) []byte`                | Removes `bom` if `b` starts with it. Any other BOM is kept, `NoBOM` removes nothing. |
+| `DecodeWithBOM(b []byte) ([]byte, error)`, `DecodeStringWithBOM(b []byte) (string, error)` | Detects the BOM with `BOMOfBytes` and decodes in that encoding (`bom.Decode(b)`), stripping at most one leading BOM. Without a BOM, data is returned as UTF-8 unchanged. |
 | `bom.Encoding() (Encoding, error)`                 | `UTF8Encoding()` for `NoBOM` and `BOMUTF8`, the UTF-16 or UTF-32 encoding of the byte order otherwise, an error for invalid values. |
-| `bom.Endian() binary.ByteOrder`                    | `binary.LittleEndian` or `binary.BigEndian` for the UTF-16 and UTF-32 BOMs, nil for `NoBOM` and `BOMUTF8`. |
-| `bom.Decode(data) ([]byte, error)`, `bom.DecodeString(data) (string, error)` | Decodes from the encoding of `bom`. One leading `bom` in `data` is stripped, a different BOM is an error unless its bytes are valid text in that encoding, see [UTF-16 and UTF-32 functions](#utf-16-and-utf-32-functions). |
+| `bom.Endian() binary.ByteOrder`                    | `binary.LittleEndian` or `binary.BigEndian` for the UTF-16 and UTF-32 BOMs; `nil` for `NoBOM`, `BOMUTF8`, or any invalid `BOM`. |
+| `bom.Decode(data []byte) ([]byte, error)`, `bom.DecodeString(data []byte) (string, error)` | Decodes from the encoding of `bom`. One leading `bom` in `data` is stripped, a different BOM is an error unless its bytes are valid text in that encoding, see [UTF-16 and UTF-32 functions](#utf-16-and-utf-32-functions). |
 | `bom.String() string`                              | See the table above.                               |
 
 ### UTF-16LE vs. UTF-32LE detection
@@ -98,12 +98,12 @@ Lower level functions for code that doesn't need the `Encoding` interface. The d
 
 | Function                                          | Description                                        |
 |---------------------------------------------------|----------------------------------------------------|
-| `DecodeUTF16(b, byteOrder) ([]byte, error)`       | UTF-16 to UTF-8. Odd length is an error, unpaired surrogates decode to U+FFFD. |
-| `DecodeUTF16String(b, byteOrder) (string, error)` | `DecodeUTF16` as string.                           |
-| `EncodeUTF16(b, byteOrder) ([]byte, error)`       | UTF-8 to UTF-16. Invalid UTF-8 is an error, a real U+FFFD is encoded. |
-| `DecodeUTF32(b, byteOrder) ([]byte, error)`       | UTF-32 to UTF-8. Trailing bytes and invalid code points decode to U+FFFD. |
-| `DecodeUTF32String(b, byteOrder) (string, error)` | `DecodeUTF32` as string.                           |
-| `EncodeUTF32(b, byteOrder) ([]byte, error)`       | UTF-8 to UTF-32. Invalid UTF-8 is encoded as U+FFFD. |
+| `DecodeUTF16(b []byte, byteOrder binary.ByteOrder) ([]byte, error)` | UTF-16 to UTF-8. Nil `byteOrder` or odd length is an error; unpaired surrogates decode to U+FFFD. |
+| `DecodeUTF16String(b []byte, byteOrder binary.ByteOrder) (string, error)` | `DecodeUTF16` as string.                           |
+| `EncodeUTF16(b []byte, byteOrder binary.ByteOrder) ([]byte, error)` | UTF-8 to UTF-16. Nil `byteOrder` or invalid UTF-8 is an error; a real U+FFFD is encoded. |
+| `DecodeUTF32(b []byte, byteOrder binary.ByteOrder) ([]byte, error)` | UTF-32 to UTF-8. Nil `byteOrder` is treated as little-endian; trailing bytes and invalid code points decode to U+FFFD. |
+| `DecodeUTF32String(b []byte, byteOrder binary.ByteOrder) (string, error)` | `DecodeUTF32` as string.                           |
+| `EncodeUTF32(b []byte, byteOrder binary.ByteOrder) ([]byte, error)` | UTF-8 to UTF-32. Nil `byteOrder` is treated as little-endian; invalid UTF-8 is encoded as U+FFFD. |
 
 ## AutoDecode
 
@@ -123,7 +123,7 @@ Guesses the encoding of `data`:
 - **No `Encode` writes a BOM**, except the one of `GetEncoding("UTF-16")`. `UTF16Encoding(binary.LittleEndian).Encode([]byte("hi"))` returns `68 00 69 00`. Prepend `enc.BOM()` yourself, see the second example.
 - **`BOM()` describes the encoding, not the output.** All `GetEncoding` results except the five UTF encodings return `NoBOM`, also `UTF-16`, which writes a BOM. `NoBOM.Encoding()` returns UTF-8, whose `BOM()` is `BOMUTF8`.
 - **`UTF8Encoding().Decode` does not validate.** `Decode([]byte{0xFF, 'a'})` returns the bytes unchanged without error. Data that starts with a UTF-16 or UTF-32 BOM is an error (`wrong BOM in data: [255 254], expected: [239 187 191]`).
-- **Byte orders other than little and big endian.** UTF-16 functions accept `binary.NativeEndian` for BOM-less data, but data with a BOM returns `invalid binary.ByteOrder: NativeEndian`. UTF-32 functions treat every byte order other than `binary.BigEndian` as little endian.
+- **Byte orders other than little and big endian.** UTF-16 functions return an error for a `nil` `byteOrder` and accept `binary.NativeEndian` for BOM-less data (data with a BOM returns `invalid binary.ByteOrder: NativeEndian`). UTF-32 functions treat every byte order other than `binary.BigEndian` (including `nil`) as little-endian.
 - **UTF-16 and UTF-32 handle bad input differently.** `EncodeUTF16` returns an error for invalid UTF-8, `EncodeUTF32` writes U+FFFD. `DecodeUTF16` rejects an odd length, `DecodeUTF32` decodes trailing bytes as U+FFFD.
 - **Legacy charsets don't replace unknown runes.** `MustGetEncoding("latin1").Encode([]byte("€"))` returns the error `encoding: rune not supported by encoding.`, while `windows-1252` encodes it as `0x80`.
 - **IANA, not WHATWG labels.** `GetEncoding` follows the IANA registry like MIME does: `latin1`, `ISO-8859-1`, and `US-ASCII` stay ISO 8859-1 and US-ASCII, while browsers decode them as windows-1252. Browser-only labels like `cp1252` are not found. For HTML documents use [`golang.org/x/net/html/charset`](https://pkg.go.dev/golang.org/x/net/html/charset).
@@ -235,5 +235,5 @@ func main() {
 
 ## Related
 
-- [`email`](../email/README.md): decodes RFC 2047 encoded headers with `golang.org/x/net/html/charset`, not with this package.
+- [`email`](../email/README.md): decodes RFC 2047 headers with `golang.org/x/net/html/charset` and falls back to `charset.GetEncoding`.
 - [`golang.org/x/text/encoding`](https://pkg.go.dev/golang.org/x/text/encoding): the charset implementations behind `GetEncoding`.

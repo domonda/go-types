@@ -118,8 +118,8 @@ func (r *Rate) ScanString(source string, validate bool) error {
 	return nil
 }
 
-// GoString returns the rate as string
-// in full float64 precision for debugging
+// GoString returns the rate formatted as a decimal string (up to 200 decimal
+// places, trailing zeros trimmed) for debugging.
 func (r Rate) GoString() string {
 	return strings.TrimRight(strings.TrimRight(fmt.Sprintf("%.200f", float64(r)), "0"), ".")
 }
@@ -159,7 +159,7 @@ func (r Rate) FormatSep(thousandsSep, decimalSep rune, precision int) string {
 	return float.Format(float64(r), thousandsSep, decimalSep, precision, true)
 }
 
-// StringOr returns strconv.FormatFloat the pointed to rate or defaultVal if ptr is nil.
+// StringOr returns the pointed-to rate formatted with strconv.FormatFloat, or defaultVal if ptr is nil.
 func (ptr *Rate) StringOr(defaultVal string) string {
 	if ptr == nil {
 		return defaultVal
@@ -183,7 +183,7 @@ func (ptr *Rate) RateOr(defaultVal Rate) Rate {
 	return *ptr
 }
 
-// BigFloat returns m as a new big.Float
+// BigFloat returns r as a new big.Float.
 func (r Rate) BigFloat() *big.Float {
 	return big.NewFloat(float64(r))
 }
@@ -200,13 +200,13 @@ func (r *Rate) Equal(other *Rate) bool {
 	return *r == *other
 }
 
-// Signbit reports whether a is negative or negative zero.
+// Signbit reports whether r is negative or negative zero.
 func (r Rate) Signbit() bool {
 	return math.Signbit(float64(r))
 }
 
-// Copysign returns an Rate with the magnitude
-// of a and with the sign of the sign argument.
+// Copysign returns a Rate with the magnitude
+// of r and with the sign of the sign argument.
 func (r Rate) Copysign(sign Rate) Rate {
 	return Rate(math.Copysign(float64(r), float64(sign)))
 }
@@ -266,7 +266,7 @@ func (r Rate) Inverse() Rate {
 	return 1 / r
 }
 
-// Valid returns if a is not infinite or NaN
+// Valid returns if r is not infinite or NaN.
 func (r Rate) Valid() bool {
 	return !math.IsNaN(float64(r)) && !math.IsInf(float64(r), 0)
 }
@@ -290,7 +290,7 @@ func (r Rate) ValidAndSmallerZero() bool {
 }
 
 // ValidAndHasSign returns if r.Valid() and
-// if it has the same sign than the passed int argument or any sign if 0 is passed.
+// if it has the same sign as the passed int argument or any sign if 0 is passed.
 func (r Rate) ValidAndHasSign(sign int) bool {
 	if !r.Valid() {
 		return false

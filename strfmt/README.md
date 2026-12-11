@@ -2,7 +2,7 @@
 
 Reflection-driven conversion between strings and typed Go values. `Scan` parses a string into a `reflect.Value`, `Format` and `FormatValue` turn a value into a string, and the configs decide the locale details: true/false/nil strings, time layouts, number and money separators, and per-type scanners and formatters. Use it to read CSV or spreadsheet cells into struct fields and to write typed values into localized exports, without writing glue code per type.
 
-```
+```go
 import "github.com/domonda/go-types/strfmt"
 ```
 
@@ -88,7 +88,7 @@ var DefaultScanConfig = NewScanConfig()
 | `TrueStrings`                 | `true`, `True`, `TRUE`, `yes`, `Yes`, `YES`, `ja`, `Ja`, `JA`, `1` |
 | `FalseStrings`                | `false`, `False`, `FALSE`, `no`, `No`, `NO`, `nein`, `Nein`, `NEIN`, `0` |
 | `NilStrings`                  | `""`, `nil`, `<nil>`, `null`, `NULL`               |
-| `TimeFormats`                 | In this order: `time.RFC3339Nano`, `time.RFC3339`, `"2006-01-02 15:04:05.999999999 -0700 MST"` (`time.Time.String`), `time.DateTime`, `"2006-01-02 15:04"`, `"2006-01-02T15:04"` (browser `datetime-local`), `"01/02/2006 15:04:05 MST"` (US preset, month first like `date.Date` reads slashes without a hint, so British day first times are read with day and month swapped; replace it with `"02/01/2006 15:04:05 MST"` for British input), `"02.01.2006 15:04:05 MST"` (German preset), `time.DateOnly` |
+| `TimeFormats`                 | Tried in order: `time.RFC3339Nano`, `time.RFC3339`, `"2006-01-02 15:04:05.999999999 -0700 MST"` (`time.Time.String`), `time.DateTime`, `"2006-01-02 15:04"`, `"2006-01-02T15:04"` (browser `datetime-local`), `"01/02/2006 15:04:05 MST"` (US month-first; replace with `"02/01/2006 15:04:05 MST"` for British day-first input), `"02.01.2006 15:04:05 MST"` (German), `time.DateOnly`. |
 | `AcceptedMoneyAmountDecimals` | `0, 2, 4`. Not used by `Scan`, it's there to pass on to `money.ParseAmount` or `money.NewAmountParser`. |
 | `StrictEmptyStringParsing`    | `false`: a nil string scans as the zero value of a type that can't be nil or null. |
 | `TypeScanners`                | Scanners for `time.Time`, `nullable.Time`, and `time.Duration`, see below. |
@@ -124,7 +124,7 @@ func FormatValue(val reflect.Value, config *FormatConfig) string
 1. An invalid value, like the one of a nil `any`, is `config.Nil`.
 2. The addressable value of an unexported struct field is read again through its address, so the steps below can call its methods. A non-addressable one, like a field of a struct not passed as pointer, skips steps 3 and 5 and ends with `fmt.Sprint` after step 6.
 3. The `Formatter` registered in `config.TypeFormatters` for the type after dereferencing all non-nil pointers.
-4. A null value is `config.Nil`: nil pointers, interfaces, maps, slices, chans, and funcs, and values whose `IsNull()` or `IsZero()` method returns true, see `nullable.ReflectIsNull`. `0`, `""`, and `false` are not null.
+4. A null value is `config.Nil`: nil pointers, interfaces, maps, slices, chans, funcs, and `unsafe.Pointer`, as well as values whose `IsNull()` returns true (or `IsZero()` when `Nullable` is not implemented; see `nullable.ReflectIsNull`). `0`, `""`, and `false` are not null.
 5. `encoding.TextMarshaler` of the value, its address, or the dereferenced value. If `MarshalText` returns an error, the steps below are used.
 6. The kind of the dereferenced value:
    - `bool`: `config.True` or `config.False`,
@@ -200,15 +200,20 @@ type MoneyFormat struct {
 
 | Function / Method                                  | Description                                        |
 |----------------------------------------------------|----------------------------------------------------|
-| `EnglishMoneyFormat(currencyFirst) MoneyFormat`    | `{currencyFirst, ',', '.', 2}`: `1,234.50`.        |
-| `GermanMoneyFormat(currencyFirst) MoneyFormat`     | `{currencyFirst, '.', ',', 2}`: `1.234,50`.        |
-| `(*MoneyFormat).FormatAmount(money.Amount) string` | `amount.FormatSep(ThousandsSep, DecimalSep, Precision)`: rounded half away from zero and padded to `Precision`, `-1` for the shortest exact form. |
-| `(*MoneyFormat).FormatCentAmount(money.CentAmount) string` | Like `FormatDecimalAmount` of the amount with scale 2. |
-| `(*MoneyFormat).FormatDecimalAmount(money.DecimalAmount) string` | Rounded half away from zero to `Precision` if it has more decimals, padded with zeros if it has fewer. A negative `Precision` writes the decimals of the amount's scale. NaN and ±Inf as `NaN`, `Inf`, `-Inf`. |
-| `(*MoneyFormat).FormatCurrencyAmount(money.CurrencyAmount) string` | The amount like `FormatAmount`, with the normalized currency code and a space before it if `CurrencyFirst`, else after it. No code for an empty currency. A `Precision` of 0 or more is raised to the 3 decimals of a currency like KWD: `KWD 1,234.567`. Other currencies and an amount without currency keep `Precision`. |
-| `(*MoneyFormat).FormatCurrencyDecimalAmount(money.CurrencyDecimalAmount) string` | The amount from `FormatDecimalAmount` with the same raised `Precision`. The currency is trimmed and uppercased, not passed through `Normalized`, so `"€"` stays `"€"`. |
-| `EnglishFloatFormat(precision) float.FormatDef`    | `{0, '.', precision, false}`: no grouping, trailing zeros trimmed. |
-| `GermanFloatFormat(precision) float.FormatDef`     | `{0, ',', precision, false}`.                      |
+| `EnglishMoneyFormat(currencyFirst bool) MoneyFormat` | `{currencyFirst, ',', '.', 2}`: `1,234.50`.        |
+| `GermanMoneyFormat(currencyFirst bool) MoneyFormat` | `{currencyFirst, '.', ',', 2}`: `1.234,50`.        |
+| `(*MoneyFormat).FormatAmount(money.Amount) string` | `amount.FormatSep(ThousandsSep, DecimalSep, Precision)`: rounded half away from zero and padded to `Precision`, `-1` for the shortest exact form. Panics if `DecimalSep == 0`, separators are invalid, or `Precision < -1`. |
+| `(*MoneyFormat).FormatCentAmount(money.CentAmount) string` | Formats via `FormatDecimalAmount` (scale 2); falls back to 2-decimal `CentAmount.FormatSep` (ignoring `Precision`) if the amount is outside `DecimalAmount` range. |
+| `(*MoneyFormat).FormatDecimalAmount(money.DecimalAmount) string` | Rounded half away from zero to `Precision` if it has more decimals, padded with zeros if it has fewer (treats `DecimalSep == 0` as `'.'`). A negative `Precision` writes the decimals of the amount's scale. NaN and ±Inf as `NaN`, `Inf`, `-Inf`. |
+| `(*MoneyFormat).FormatCurrencyAmount(money.CurrencyAmount) string` | The amount like `FormatAmount`, with the currency written via `Currency.MarshalText()` (trimmed and uppercased, not normalized—so `"€"` stays `"€"`) and a space before it if `CurrencyFirst`, else after it. No code for an empty currency. A `Precision` of 0 or more is raised to the 3 decimals of a currency like KWD: `KWD 1,234.567`. |
+| `(*MoneyFormat).FormatCurrencyDecimalAmount(money.CurrencyDecimalAmount) string` | The amount from `FormatDecimalAmount` with the same raised `Precision` and the same trimmed/uppercased currency (`"€"` stays `"€"`). |
+
+### Float format presets
+
+| Function                                           | Description                                        |
+|----------------------------------------------------|----------------------------------------------------|
+| `EnglishFloatFormat(precision int) float.FormatDef` | `{0, '.', precision, false}`: no grouping, trailing zeros trimmed. |
+| `GermanFloatFormat(precision int) float.FormatDef` | `{0, ',', precision, false}`.                      |
 
 ## Format and Scan round trip
 
@@ -238,7 +243,7 @@ What the presets write, and whether `Scan` with the default `ScanConfig` reads i
 - **The US preset writes dates as MM/DD/YYYY**, `01/31/2024`, which reads back month first because `date` reads a date with slashes month first without a language hint. A British DD/MM/YYYY date needs a hint or a custom layout with dots.
 - **Zone abbreviations need a known offset.** The preset time layouts end with `MST`. `time.Parse` knows the offset of an abbreviation only if it is `UTC`, `GMT` or one of the local time zone, and silently uses offset 0 for any other. So `ParseTime` and `Scan` reject `31.01.2024 10:00:00 CET` on a server in UTC instead of returning 10:00 UTC, but accept it on a server in Europe/Vienna. Times without a zone scan as UTC. Use `NewFormatConfig` with RFC 3339 for lossless times.
 - **The US preset time layout is month first.** `"01/02/2006 15:04:05 MST"` reads the British day-first `01/02/2024 10:00:00 GMT` as January 2nd.
-- **The currency amount formats keep the decimals of a 3-decimal currency.** For a currency like KWD with 3 decimals in `Currency.MinorUnits()`, a `Precision` of 0 or more is raised to 3, so a KWD amount of 1.234 formats as `KWD 1,234` with the German preset and 1234 never as `KWD 1,234`, which `money.CurrencyAmount` scans back as 1.234. Other currencies keep `Precision`, so `CurrencyAmountJPY(1234.5)` has the 2 decimals of the presets, `JPY 1,234.50`, and a `Precision` of 0 writes `EUR 1,235`, and so does an amount without currency. `FormatAmount` and the other amount types without currency use `Precision` as it is. A `Precision` of -1 writes the shortest form, which doesn't scan back as `money.CurrencyAmount` if it has 1 decimal like `EUR 1.234,5`.
+- **3-decimal currencies raise `Precision` automatically.** For currencies with 3 `Currency.MinorUnits()` (like KWD), a non-negative `Precision` is raised to 3 so `1.234` formats as `KWD 1,234` (German preset) and `1234` formats as `KWD 1.234,000` (avoiding the `"KWD 1,234"` ambiguity). Other currencies (including JPY) and amounts without currency keep `Precision` as configured (e.g., `JPY 1,234.50` at precision 2, `EUR 1,235` at precision 0). Note that `Precision == -1` writes the shortest form (e.g. `EUR 1.234,5`), which `money.CurrencyAmount.ScanString` rejects if it has 1 decimal.
 - **Registered formatters run before the null check.** A zero `money.Amount` formats as `0.00`, not as `config.Nil`.
 - **Kinds win over `String` methods.** A type with a `string` or number kind and no registered formatter or `MarshalText` method is formatted by its kind: `money.RoundHalfToEven` formats as `1` although its `String` returns `RoundHalfToEven`, and `money.Rate(0.19)` as `0.19`.
 - **Formatters are looked up by the dereferenced type.** A formatter registered for `*T` only runs for a nil `*T`. Register it for `T`.

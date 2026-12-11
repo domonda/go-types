@@ -2,17 +2,19 @@
 
 Generic helper functions for sets represented as plain `map[T]struct{}` values. The package defines no set type: it works on map values directly, so zero values, `range` iteration and `len` stay the native map ones.
 
-```
+```go
 import "github.com/domonda/go-types/set"
 ```
 
-> **Prefer [`mapset`](../mapset/) for new code.** It covers the full set algebra, works with `map[K]bool` sets and any comparable element type, and mirrors the `container/mapset` package proposed for Go 1.28, so it can be swapped for the standard library one by changing the import path. This package predates it and is kept unchanged for its existing callers. Two helpers here have no direct `mapset` counterpart: `Add(set, values...)` allocates a nil set and returns it, where `mapset.Insert` panics on a nil set and takes a single element, and `ContainsAny` and `ContainsAll` take variadic values, where `mapset` offers `Intersects` and `ContainsAll(x, iter.Seq[K])`.
+> **Prefer [`mapset`](../mapset/README.md) for new code.** It covers the full set algebra, supports `map[K]bool` sets and any `comparable` element type, and mirrors the `container/mapset` package proposed for Go 1.28 so it can be swapped for the standard library with an import-path change.
+>
+> This package predates `mapset` and is kept unchanged for existing callers. Two conveniences have no direct `mapset` equivalent: `Add(set, values...)` allocates a nil set and returns it (whereas `mapset.Insert` panics on nil and takes one element), and `ContainsAny`/`ContainsAll` accept variadic values (whereas `mapset` uses `Intersects` and `ContainsAll(x, iter.Seq[K])`).
 
 For a set type with methods, see the root package type `types.Set[T]`. It is a defined map type `map[T]struct{}` with the set algebra of `mapset` as methods and JSON marshalling as a sorted array.
 
 ## Functions
 
-All functions take and return the unnamed type `map[T]struct{}` with `T cmp.Ordered`. Values of a defined map type with that underlying type, like `types.Set[T]` or `strutil.StringSet`, can be passed directly.
+All functions take and return the unnamed type `map[T]struct{}` with `T cmp.Ordered`. Values of a defined map type with that underlying type (like `types.Set[T]` or `strutil.StringSet`) can be passed directly, though `Add` always returns the unnamed `map[T]struct{}`.
 
 | Function                       | Description                                        |
 |--------------------------------|----------------------------------------------------|
@@ -91,7 +93,7 @@ func main() {
 
 ## Related
 
-- [mapset](../mapset/): the full set algebra on `map[K]struct{}` and `map[K]bool` sets.
-- `types.Set[T]` in the [root package](../README.md): set type with methods and JSON support.
-- `strutil.StringSet` in [strutil](../strutil/), `uu.IDSet` in [uu](../uu/) and `email.AddressSet` in [email](../email/): set types for strings, UUIDs and email addresses.
+- [`mapset`](../mapset/README.md): the full set algebra on `map[K]struct{}` and `map[K]bool` sets.
+- `types.Set[T]` in the [root package](../docs/reference-types.md): set type with methods and JSON support.
+- `strutil.StringSet` in [`strutil`](../strutil/README.md), `uu.IDSet` in [`uu`](../uu/README.md), and `email.AddressSet` in [`email`](../email/README.md): set types for strings, UUIDs, and email addresses.
 - [Sets in go-types](../docs/explanation-sets.md): which set type to use.

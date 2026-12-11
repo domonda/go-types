@@ -229,12 +229,12 @@ func (a *Address) Scan(value any) error {
 	return internal.ScanNormalized(a, value, internal.Trim[Address], nil)
 }
 
-// Value implements the driver database/sql/driver.Valuer interface.
+// Value implements the database/sql/driver.Valuer interface.
 // It returns the trimmed address, or SQL NULL for a blank one.
-// An invalid address is written after that trim. A control character,
-// a bidi override or invalid UTF-8 is rejected, so a display name with
-// a line break is not stored where a mail header would read it as another
-// recipient.
+// An invalid address is written after that trim. When the trimmed text
+// contains a control character (other than tab), a bidi embedding/override/
+// isolate, or invalid UTF-8, it writes the normalized address—or strips
+// those unsafe runes if the address cannot be normalized.
 func (a Address) Value() (driver.Value, error) {
 	text, err := writableAddress(a)
 	if err != nil || text == "" {
@@ -312,10 +312,10 @@ func (a Address) Validate() error {
 	return err
 }
 
-// writableAddress trims a. When the text has a control character, a bidi
-// override or invalid UTF-8, it returns the normalized address, which no
-// longer has those runes, or the error of Normalized. A blank address is
-// empty and not an error.
+// writableAddress trims a. When the text has a control character (other than
+// tab), a bidi embedding/override/isolate, or invalid UTF-8, it returns the
+// normalized address—or strips those unsafe runes if Normalized returns an
+// error. A blank address returns "", nil.
 func writableAddress(a Address) (string, error) {
 	text := strutil.TrimSpace(string(a))
 	if text == "" {

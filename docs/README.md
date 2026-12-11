@@ -33,7 +33,7 @@ pick the section that matches what you need right now.
 ## Reference: look something up
 
 Each package README is the complete reference for its package, with every
-exported identifier, the SQL and JSON serialization, gotchas and runnable
+exported identifier, SQL/JSON/XML serialization behavior, gotchas, and runnable
 examples.
 
 | Package                                           | Reference                                          |

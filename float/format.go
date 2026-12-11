@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-// Format a float similar to strconv.Format with the 'f' format option,
+// Format formats a float similar to strconv.FormatFloat with the 'f' format option,
 // but with decimalSep as decimal separator instead of a point
 // and optional thousands grouping of the integer part.
 // Valid values for decimalSep are '.' and ','.
@@ -23,7 +23,7 @@ import (
 // and 2.5 as "3" with precisions 2 and 0, where strconv.FormatFloat rounds
 // the binary value 1.00499999999999989342 to "1.00" and the tie 2.5 to even.
 // The special precision -1 uses the smallest number of digits
-// necessary such that ParseFloat will return f exactly.
+// necessary such that strconv.ParseFloat will return f exactly.
 // Unlike by strconv.FormatFloat, negative zero and negative values that
 // round to zero are formatted without a minus sign, like "0.00".
 // If padPrecision is true, the fractional part is kept at exactly precision

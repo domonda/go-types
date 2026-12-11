@@ -32,8 +32,8 @@ func (f Tolerant) ValidAndSmallerZero() bool {
 	return f.Valid() && f < 0
 }
 
-// ValidAndHasSign returns if a.Valid() and
-// if it has the same sign than the passed int argument or any sign if 0 is passed.
+// ValidAndHasSign returns if f.Valid() and
+// if it has the same sign as the passed int argument or any sign if 0 is passed.
 func (f Tolerant) ValidAndHasSign(sign int) bool {
 	return ValidAndHasSign(float64(f), sign)
 }
@@ -50,7 +50,7 @@ func (f Tolerant) IsInf() bool {
 
 // UnmarshalJSON implements encoding/json.Unmarshaler
 // and accepts numbers, strings, and null.
-// JSON null and "" will set the amount to zero.
+// JSON null and "" set the value to zero.
 func (f *Tolerant) UnmarshalJSON(j []byte) error {
 	s := string(j)
 

@@ -285,8 +285,8 @@ func (l AddressList) MarshalText() ([]byte, error) {
 }
 
 // writableList trims a list. When the text has a header-breaking rune it
-// returns the normalized list, or the error of Normalized. A blank list
-// is empty and not an error.
+// returns the normalized list—or strips those unsafe runes if Normalized
+// returns an error. A blank list returns "", nil.
 func writableList(l AddressList) (string, error) {
 	list := string(strutil.TrimSpace(l))
 	if list == "" {

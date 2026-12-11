@@ -111,11 +111,11 @@ func (n Time) Add(duration time.Duration) Time {
 }
 
 // AddDate returns the nullable time corresponding to adding the
-// given number of years, months, and days to t.
+// given number of years, months, and days to n.
 // For example, AddDate(-1, 2, 3) applied to January 1, 2011
 // returns March 4, 2010.
 //
-// AddDate normalizes its result in the same way that Date does,
+// AddDate normalizes its result in the same way that time.Date does,
 // so, for example, adding one month to October 31 yields
 // December 1, the normalized form for November 31.
 //
@@ -131,8 +131,8 @@ func (n Time) AddDate(years int, months int, days int) Time {
 // or both are null.
 // Two times can be equal even if they are in different locations.
 // For example, 6:00 +0200 and 4:00 UTC are Equal.
-// See the documentation on the Time type for the pitfalls of using == with
-// Time values; most code should use Equal instead.
+// See the documentation on time.Time for the pitfalls of using == with
+// time values; most code should use Equal instead.
 func (n Time) Equal(o Time) bool {
 	return (n.IsNull() && o.IsNull()) || n.Time.Equal(o.Time)
 }

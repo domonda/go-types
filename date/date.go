@@ -107,9 +107,9 @@ const (
 // text: a valid date is stored as YYYY-MM-DD, a zero date (see IsZero)
 // is "", Value writes SQL NULL for a zero date and returns an error for
 // a date that can't be normalized, and a time.Time from the driver is
-// its date. JSON, XML, MarshalText and ScanString without validate only
-// trim surrounding whitespace, including a zero date, and do not parse
-// another spelling into YYYY-MM-DD. ScanString with validate stores the
+// its date. JSON, XML, MarshalText, and ScanString without validate trim
+// surrounding whitespace and store a zero date as "", without parsing
+// other spellings into YYYY-MM-DD. ScanString with validate stores the
 // normalized date or returns the error of Normalized. fmt prints the date
 // as stored. Date has no UnmarshalText, so encoding/json reads and writes
 // the keys of a map[Date]V as given. See "Reading and writing values"
@@ -339,8 +339,8 @@ func FromUntilFromYearAndMonths(year, months string) (fromDate, untilDate Date, 
 }
 
 // ScanString implements the strfmt.Scannable interface.
-// Without validate it trims surrounding whitespace, including a zero
-// date. With validate it stores the normalized date or returns the
+// Without validate it trims surrounding whitespace and stores a zero
+// date as "". With validate it stores the normalized date or returns the
 // error of Normalized, also for a blank or zero source.
 func (date *Date) ScanString(source string, validate bool) error {
 	if validate {

@@ -31,16 +31,17 @@ as different countries.
 | `Normalized() (T, error)`   | `types.Normalizable[T]`          | What is the canonical form?               |
 | `ValidAndNormalized() bool` | `types.NormalizableValidator[T]` | Is the value valid and already canonical? |
 
-`types.NormalizableValidator[T]` combines `Validator`, `Normalizable[T]` and
-`ValidAndNormalized`. These types assert it at compile time: `bank.IBAN`,
-`bank.BIC`, `bank.NullableIBAN`, `country.Code`, `date.Date`,
-`date.NullableDate`, `date.YearMonth`, `date.NullableYearMonth`,
-`date.YearQuarter`, `date.NullableYearQuarter`, `email.Address`,
-`email.NullableAddress`,
-`email.AddressList`, `email.AddressSet`, `language.Code`, `money.Currency`
-and `vat.ID`. The `Normalized` method of the
-`date` types takes no language hint; `NormalizedLang(lang language.Code)` takes
-the hint that decides between day-first and month-first dates with slashes.
+`types.NormalizableValidator[T]` combines `Validator`, `Normalizable[T]`, and
+`ValidAndNormalized`. All 21 normalizing domain types assert it at compile
+time: `bank.IBAN`, `bank.NullableIBAN`, `bank.BIC`, `bank.NullableBIC`,
+`country.Code`, `country.NullableCode`, `date.Date`, `date.NullableDate`,
+`date.YearMonth`, `date.NullableYearMonth`, `date.YearQuarter`,
+`date.NullableYearQuarter`, `email.Address`, `email.NullableAddress`,
+`email.AddressList`, `email.AddressSet`, `language.Code`, `money.Currency`,
+`money.NullableCurrency`, `vat.ID`, and `vat.NullableID`. The `Normalized()`
+method takes no arguments; `date.Date` and `date.NullableDate` additionally
+provide `NormalizedLang(lang language.Code)` to pass a language hint for
+ambiguous slash dates.
 
 ```
    input "atu 1022 3006"
@@ -76,13 +77,14 @@ and returning its error, and `Valid` agrees with it:
 | `country.Code("XX")`                       | `false`   | error                           | `false`                |
 | `date.Date("0001-01-01")`                  | `false`   | error, the zero date is no date | `false`                |
 
-The reasoning: a valid value in another spelling is still the same value, so
-rejecting it would only reject real-world input. Leniency is safe because
-reading and writing only prettify, see
-[Reading and writing](#reading-and-writing). A value built in Go with a
-conversion like `money.Currency("eur")` keeps its spelling, so where a
-contract requires the canonical form, like a map key or a comparison with
-`==`, check `ValidAndNormalized` or keep the result of `Normalized`.
+The reasoning: a valid value in another spelling still represents the same
+domain value, so rejecting it would needlessly break real-world input. Because
+SQL, JSON, and XML reading and writing only clean up values rather than
+normalizing them (see [Reading and writing](#reading-and-writing)), a value
+constructed in Go or decoded from wire data—such as `money.Currency("€")` or
+`country.Code("de")`—retains its non-canonical spelling. Wherever a contract
+requires the canonical form (such as a map key or an `==` comparison), call
+`Normalized()` or enforce `ValidAndNormalized()`.
 
 Each type decides how far its leniency goes. `bank.IBAN` removes whitespace
 but doesn't change the letter case, so `de89370400440532013000` fails with
@@ -259,13 +261,14 @@ exists on `bank.IBAN`, `bank.BIC`, their nullable types, `country.NullableCode`,
 ## Reading and writing
 
 `Validate` accepts every spelling that `Normalized` accepts. Reading and
-writing do not apply that canonical form. They trim surrounding whitespace,
-and uppercase where the type is written in upper case, and they write an
-invalid value back after that. `date.Date` fully normalizes on SQL only,
-and a `time.Time` from the driver is stored with `OfTime`. `uu.ID` stays
-fully canonical. The
-[README](../README.md#reading-and-writing-values) has the tables for every
-format.
+writing do not apply that canonical form: they trim surrounding whitespace,
+uppercase types written in uppercase, and write invalid values back rather than
+rejecting them. `date.Date` and `date.NullableDate` are the main exceptions—they
+fully normalize on SQL `Scan` and `Value` (converting a driver `time.Time` with
+`OfTime`) and treat zero dates as blank/null across all formats (SQL, JSON,
+XML, and text). `uu.ID` stays fully canonical. See
+[Reading and writing values](../README.md#reading-and-writing-values) for the
+full tables per format.
 
 - **Reading** with `Scan`, `UnmarshalJSON`, `UnmarshalXML`,
   `UnmarshalXMLAttr` and `ScanString` without validate stores the prettified
@@ -308,14 +311,18 @@ pointer and panic, like it does for a `*time.Time` attribute.
 `types.Set` and `email.AddressSet` read and write their keys as stored,
 because normalizing could merge two elements:
 `{"John@Example.com", "john@example.com"}` would be written as one address
-and read back as a set with one element. An address list trims the list
-string. PostgreSQL array elements are trimmed too. JSON array elements are
-kept, then joined. It does not parse or lowercase the addresses. `Value` writes that text and does not reject an invalid
-address or list. `AddressSet.MarshalText` returns an error when the keys
-would not read back as the same address list. `Normalized()` and
-`email.AddressSet.NormalizedAddressList()` normalize explicitly. The
-`String()` of `email.AddressSet`, `types.Set`, `uu.IDSet` and
-`strutil.StringSet` lists the elements as given too.
+and read back as a set with one element.
+
+For `email.AddressList` and `email.NullableAddressList`, reading trims the list
+string—and when scanning from a PostgreSQL array, JSON array, or JSON object,
+trims each element/key and drops empty entries before joining—without parsing
+or lowercasing individual addresses. `Value` writes that text without rejecting
+an invalid address or list (normalizing or stripping unsafe control/bidi/invalid
+UTF-8 runes if present). `AddressSet.MarshalText` returns an error when keys
+would not round-trip as the same comma-separated address list. Use
+`Normalized()` or `email.AddressSet.NormalizedAddressList()` when you want the
+canonical form. The `String()` methods of `email.AddressSet`, `types.Set`,
+`uu.IDSet`, and `strutil.StringSet` also show elements as stored.
 
 ## Related
 
@@ -323,7 +330,7 @@ would not read back as the same address list. `Normalized()` and
 - [Null conventions](explanation-null-conventions.md): why a null `NullableX`
   is valid.
 - [Lenient parsing](explanation-lenient-parsing.md)
-- Reference: [root package](../README.md), [country](../country/README.md),
+- Reference: [root package](reference-types.md), [country](../country/README.md),
   [language](../language/README.md), [money](../money/README.md),
   [bank](../bank/README.md), [vat](../vat/README.md),
   [email](../email/README.md), [date](../date/README.md).

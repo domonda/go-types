@@ -110,15 +110,17 @@ func SplitBOM(b []byte) (BOM, []byte) {
 	return bom, b[len(bom):]
 }
 
-// DecodeWithBOM detects the BOM at the beginning of b and decodes the remaining
-// bytes to UTF-8. Returns an error if the BOM indicates an unsupported encoding.
+// DecodeWithBOM detects the BOM at the beginning of b and decodes the
+// bytes to UTF-8, stripping at most one leading BOM.
+// Returns an error if decoding fails (for example, odd-length UTF-16 input).
 func DecodeWithBOM(b []byte) ([]byte, error) {
 	// BOM.Decode strips the one BOM itself
 	return BOMOfBytes(b).Decode(b)
 }
 
-// DecodeStringWithBOM detects the BOM at the beginning of b and decodes the remaining
-// bytes to a UTF-8 string. Returns an error if the BOM indicates an unsupported encoding.
+// DecodeStringWithBOM detects the BOM at the beginning of b and decodes the
+// bytes to a UTF-8 string, stripping at most one leading BOM.
+// Returns an error if decoding fails (for example, odd-length UTF-16 input).
 func DecodeStringWithBOM(b []byte) (string, error) {
 	// BOM.DecodeString strips the one BOM itself
 	return BOMOfBytes(b).DecodeString(b)

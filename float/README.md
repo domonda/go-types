@@ -2,7 +2,7 @@
 
 Parsing and formatting of floating point numbers with locale-dependent separators (`1.234,56`, `1,234.56`, `1'234.56`, `1 234,56`), rounding to decimal places, NaN/Inf checks, and a float type that decodes loose JSON. The `money` and `strfmt` packages parse numbers with this package.
 
-```
+```go
 import "github.com/domonda/go-types/float"
 ```
 
@@ -10,12 +10,12 @@ import "github.com/domonda/go-types/float"
 
 All of them work on any type with the underlying type `float32` or `float64`.
 
-| Function                                  | Description                                        |
-|-------------------------------------------|----------------------------------------------------|
-| `RoundToDecimals[T](f T, decimals int) T` | Rounds half away from zero to `decimals` places, see [Rounding](#rounding). Negative `decimals` round to tens, hundreds, and so on: `RoundToDecimals(1234.5, -2)` is 1200. |
-| `DerefOr[T](ptr *T, defaultVal T) T`      | `*ptr`, or `defaultVal` if `ptr` is nil.           |
-| `Valid[T](f T) bool`                      | `f` is neither NaN nor ±Inf.                       |
-| `ValidAndHasSign[T](f T, sign int) bool`  | `Valid(f)` and `f` has the sign of `sign`. `sign == 0` matches any sign. Zero counts as positive: `ValidAndHasSign(0, +1)` is true, `ValidAndHasSign(0, -1)` is false, also for -0. |
+| Function                                                   | Description                                        |
+|------------------------------------------------------------|----------------------------------------------------|
+| `RoundToDecimals[T ~float32 \| ~float64](f T, decimals int) T` | Rounds half away from zero to `decimals` places, see [Rounding](#rounding). Negative `decimals` round to tens, hundreds, and so on: `RoundToDecimals(1234.5, -2)` is 1200. |
+| `DerefOr[T ~float32 \| ~float64](ptr *T, defaultVal T) T`  | `*ptr`, or `defaultVal` if `ptr` is nil.           |
+| `Valid[T ~float32 \| ~float64](f T) bool`                  | `f` is neither NaN nor ±Inf.                       |
+| `ValidAndHasSign[T ~float32 \| ~float64](f T, sign int) bool` | `Valid(f)` and `f` has the sign of `sign`. `sign == 0` matches any sign. Zero counts as positive: `ValidAndHasSign(0, +1)` is true, `ValidAndHasSign(0, -1)` is false, also for -0. |
 
 ### Rounding
 
@@ -125,16 +125,16 @@ A `float64` for JSON input that has numbers as strings, empty strings, or `null`
 | `ValidAndHasSign(sign int) bool`     | `ValidAndHasSign(float64(f), sign)`.               |
 | `IsNaN() bool`, `IsInf() bool`       | NaN, or +Inf or -Inf.                              |
 
-Implements: `json.Unmarshaler` (pointer). There is no `MarshalJSON`.
+Implements: `types.Validator`, `json.Unmarshaler` (pointer). There is no `MarshalJSON`.
 
 ## Serialization
 
 The package has no SQL support.
 
-| Type        | JSON written                                       | JSON accepted                                      |
-|-------------|----------------------------------------------------|----------------------------------------------------|
-| `FormatDef` | `{"thousandsSep":",","decimalSep":".","precision":2,"padPrecision":true}`. Separators are one-character strings, a zero `ThousandsSep` is omitted, a zero `DecimalSep` is `""`. | One-character strings, `""` for a zero separator, and the legacy code point strings like `"44"` for `','` that versions before the JSON methods wrote. Fields missing in the object keep their value. Strings of several characters, JSON numbers and separators that `Format` panics on, like `"x"` or the same rune for both, are errors, but a zero `DecimalSep` is accepted. It formats as `'.'`, so it is an error with `"."` as `thousandsSep`. An error leaves the value unchanged. |
-| `Tolerant`  | A JSON number via the `float64` kind. NaN and ±Inf fail with `json: unsupported value`. | Numbers, strings parsed with `Parse` after decoding JSON escapes (`"1.234,56"` is 1234.56), and `null` or `""` as 0. `"NaN"`, `"Inf"`, `"+Inf"`, `"-Inf"` as strings. An error leaves the value unchanged. |
+- **`FormatDef`** marshals as `{"thousandsSep":",","decimalSep":".","precision":2,"padPrecision":true}` (one-character strings; a zero `ThousandsSep` is omitted, a zero `DecimalSep` writes `""`).
+  `UnmarshalJSON` accepts one-character strings, `""` for a zero separator, and legacy code-point strings like `"44"` for `','`. Missing fields keep their current value. Multi-character strings, JSON numbers, `precision < -1`, invalid separators (like `"x"`), or identical separators (including a zero `DecimalSep` paired with `"."` as `ThousandsSep`, since zero `DecimalSep` formats as `'.'`) return an error and leave the value unchanged.
+- **`Tolerant`** marshals as a plain JSON number via its `float64` kind (`NaN` and `±Inf` fail with `json: unsupported value`).
+  `UnmarshalJSON` accepts JSON numbers, quoted strings parsed with `Parse` (unquoted via `strconv.Unquote`; e.g. `"1.234,56"` → `1234.56`, `"NaN"`, `"Inf"`, `"+Inf"`, `"-Inf"`), and `null` or exact `""` as `0` (whitespace-only `" "` fails `Parse`). An error leaves the value unchanged.
 
 ## Gotchas
 

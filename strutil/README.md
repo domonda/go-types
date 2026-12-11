@@ -2,7 +2,7 @@
 
 String helpers used across `go-types`: trimming that also removes zero-width characters and invalid UTF-8, rune-predicate filtering and splitting, transliteration and file-name sanitization, snake case, line endings, domain extraction, HTML entities, a string set, a per-key mutex and random strings. Use it when the standard `strings` package leaves invisible runes in user input or you need one of the small helpers the other packages of this module are built on.
 
-```
+```go
 import "github.com/domonda/go-types/strutil"
 ```
 
@@ -63,7 +63,7 @@ The four filter functions pass every invalid UTF-8 byte to the predicates as `ut
 | `ConvertSlice[T, S ~string](s []S) []T`            | Reinterpret `[]S` as `[]T` through `unsafe.Pointer`. No copy: the result shares its elements with `s`. |
 | `StringContainsAny(str string, subStrings []string) bool` | `str` contains any of `subStrings`. An empty element always matches. |
 | `SubStringIn(subString string, strs []string) bool` | Any of `strs` contains `subString`.                |
-| `EqualJSON(a, b any) bool`                         | `a == b` for comparable values, otherwise equal `json.Marshal` output. `1` and `1.0` are equal, `1` and `"1"` are not. False if marshalling fails, true for two nils. |
+| `EqualJSON(a, b any) bool`                         | True if `a` and `b` are comparable and `a == b`, otherwise compares `json.Marshal` output (`1` and `1.0` are equal; `1` and `"1"` are not). False if marshalling fails, true for two nils. |
 
 ## Case and line endings
 
@@ -145,7 +145,7 @@ The result is not safe for untrusted input: `<`, `>`, `"` and `'` are not escape
 | `StringContainsAnyOfSet(str string) bool`          | `str` contains any element as a substring. An element `""` always matches. |
 | `All() iter.Seq[string]`                           | Iterate in undefined order.                        |
 | `Sorted() []string`                                | Sorted slice, nil for an empty or nil set.         |
-| `String() string`                                  | Sorted and quoted, like `["a", "b"]`. `[]` for an empty or nil set. |
+| `String() string`                                  | Sorted and wrapped in literal double quotes (without Go escaping), like `["a", "b"]`. `[]` for an empty or nil set. |
 | `Equal(other StringSet) bool`                      | Same strings. A nil set equals an empty one.       |
 | `Intersects(other StringSet) bool`                 | At least one string in common.                     |
 | `Clone() StringSet`                                | Copy of the map, nil for nil.                      |

@@ -60,7 +60,7 @@ func (n NullableCode) ValidAndNormalized() bool {
 // in case of an empty string representing a null value.
 // If not found, then AltCodes is used to look up alternative code and name mappings
 // using the whitespace-trimmed uppercase code.
-// If no mapping exists, then the original Code is returned unchanged together with an error.
+// If no mapping exists, then the original NullableCode is returned unchanged together with an error.
 func (n NullableCode) Normalized() (NullableCode, error) {
 	norm := strings.ToUpper(strutil.TrimSpace(string(n)))
 	if norm == "" {

@@ -109,7 +109,7 @@ func (bic BIC) Normalized() (BIC, error) {
 
 // NormalizedShort returns the BIC normalized to a length of 8 or 11 characters
 // by removing all whitespace like IBAN.Normalized
-// and trimming the "XXX" suffix in case of a valid length of 8 characters.
+// and trimming the "XXX" suffix from a valid 11-character BIC.
 // Returns the BIC unchanged in case of an error.
 func (bic BIC) NormalizedShort() (BIC, error) {
 	norm := BIC(strutil.RemoveRunesString(string(bic), strutil.IsSpace))

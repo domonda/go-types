@@ -31,8 +31,9 @@
 // except in == comparisons. SQL Scan stores a valid date normalized and
 // a zero date like "0001-01-01" as empty, and Value writes the normalized
 // date, SQL NULL for an empty or zero date, and returns an error for an
-// invalid date. JSON and XML only trim surrounding whitespace, so
-// "25.12.2023" and a zero date stay as written. fmt prints a date as stored.
+// invalid date. JSON, XML, and MarshalText trim surrounding whitespace
+// and also map zero dates to empty/null, while keeping non-zero spellings
+// such as "25.12.2023" as written. fmt prints a date as stored.
 //
 // See the README.md of this package for the full API,
 // the serialization rules and the gotchas.

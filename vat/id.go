@@ -166,7 +166,7 @@ func (id ID) Nullable() NullableID {
 // CountryCode returns the country.Code of the VAT ID,
 // or country.Invalid if the id is not valid.
 // For a VAT Mini One Stop Shop (MOSS) ID that begins with "EU"
-// the EU's capital Brussels' country Belgum's
+// the EU's capital Brussels' country Belgium's
 // code country.BE will be returned.
 // For a Northern Ireland VAT ID that begins with "XI" the UK code country.GB
 // will be returned, since "XI" is not a real ISO 3166-1 country code.
@@ -198,7 +198,7 @@ func (id ID) IsMOSS() bool {
 }
 
 // Number returns the number part after the country code of the VAT ID,
-// or and empty string if the id is not valid.
+// or an empty string if the id is not valid.
 func (id ID) Number() string {
 	norm, err := id.Normalized()
 	if err != nil {

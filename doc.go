@@ -10,12 +10,13 @@
 //     [ReduceSet], [ReduceSlice], [SliceContainsAll], [SliceContainsAny].
 //   - [Validator] / [Validatable]: interfaces for boolean and error-based
 //     validation, with [Validators] / [Validatables] composition helpers,
-//     [CombinedValidator] / [CombinedValidatable], and [Validate],
-//     [TryValidate], and [DeepValidate] entry points for recursive
-//     reflection-based validation.
+//     [CombinedValidator] / [CombinedValidatable], [ValidOr] / [ValidatedOr],
+//     and [Validate], [TryValidate], and [DeepValidate] entry points for
+//     recursive reflection-based validation.
 //   - [Normalizable] / [NormalizableValidator]: interfaces for one
-//     canonical form via Normalized. SQL, JSON and XML reading and
-//     writing do not call it, except date.Date on SQL.
+//     canonical form via Normalized. SQL, JSON, and XML reading and
+//     writing do not call it, except date.Date and date.NullableDate on SQL
+//     and ScanString(s, true).
 //   - [FromPtr], [FromPtrOr]: generic pointer helpers.
 //   - [Yield], [Yield2], [YieldErr], [Seq2NilError]: adapters for the
 //     iter package introduced in Go 1.23.
@@ -74,8 +75,10 @@
 // are aliases of [github.com/domonda/go-types/nullable.Type] instead,
 // because the zero value of the wrapped type is valid.
 // SQL is supported via [database/sql.Scanner] and
-// [database/sql/driver.Valuer]. JSON works through encoding/json, natively
-// for string based types or via [encoding/json.Marshaler] and
-// [encoding.TextMarshaler] methods. Many types also provide a
-// JSONSchema method compatible with github.com/invopop/jsonschema.
+// [database/sql/driver.Valuer]. JSON is supported via
+// [encoding/json.Marshaler] and [encoding/json.Unmarshaler], and XML via
+// [encoding.TextMarshaler], [encoding/xml.MarshalerAttr],
+// [encoding/xml.Unmarshaler], and [encoding/xml.UnmarshalerAttr]. Many types
+// also provide a JSONSchema method compatible with
+// github.com/invopop/jsonschema.
 package types

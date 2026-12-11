@@ -45,8 +45,9 @@ func (ym NullableYearMonth) Valid() bool {
 }
 
 // ValidAndNormalized returns true if the year-month is valid and already normalized,
-// or if it is the empty YearMonthNull. A whitespace-only or zero value is null and
-// valid, but not normalized.
+// or if it is the empty YearMonthNull. A whitespace-only value is null and
+// valid, but not normalized. A zero period like "0001-01" or "0000-00" is
+// neither null nor valid.
 func (ym NullableYearMonth) ValidAndNormalized() bool {
 	norm, err := ym.Normalized()
 	return err == nil && ym == norm

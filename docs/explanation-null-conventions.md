@@ -86,20 +86,25 @@ What this buys:
 
 The cost is that `NullableX` can't hold the zero value of `X` as a present
 value. Since that value is invalid anyway, nothing real is lost.
-The string based types also treat a value as null that consists only of
-the runes `strutil.TrimSpace` removes, like `X.Normalized` does before
-it parses: whitespace, control characters like `"\x00"`, other
-non-printable runes like zero-width spaces, and invalid UTF-8 like `"\xff"`.
-Such a value carries no data, so it is written as SQL NULL and JSON `null`
-instead of failing validation as a broken `X`.
-`date.NullableDate` widens the rule: `IsNull` is also true for the zero
-dates `"0001-01-01"` (the zero `time.Time`) and `"0000-00-00"` in any
-spelling, like `"01.01.0001"`, so `Value` writes SQL NULL. JSON and XML
-keep the trimmed text. A zero date has no practical use as a date, so it
-isn't a valid `date.Date` either. `date.NullableYearMonth` and
-`date.NullableYearQuarter` still report `"0001-01"`, `"0000-00"`,
-`"0001-Q1"` and `"0000-Q0"` from `IsNull`. Reading and writing keep that
-text. They are not SQL NULL or JSON null.
+
+For string-based nullable types, blankness extends slightly beyond `""`:
+
+- **Whitespace and non-printable runes:** Any value containing only runes that
+  `strutil.TrimSpace` removes (whitespace, control characters like `"\x00"`,
+  zero-width spaces, or invalid UTF-8 like `"\xff"`) is treated as null and
+  written as SQL `NULL` and JSON `null` instead of failing validation as a
+  broken `X`.
+- **`date.NullableDate`:** `IsNull()` is also true for zero dates
+  (`"0001-01-01"`, the zero `time.Time`, and `"0000-00-00"`) in any spelling
+  such as `"01.01.0001"`. Across SQL, JSON, XML, and `MarshalText`, zero dates
+  are treated as null (`NULL` in SQL, `null` in JSON, empty in text/XML),
+  because a zero date is not a valid `date.Date` either.
+- **`date.NullableYearMonth` and `date.NullableYearQuarter`:** `IsNull()` only
+  checks whether the trimmed string is empty (`""`). Zero period strings
+  (`"0001-01"`, `"0000-00"`, `"0001-Q1"`, `"0000-Q0"`) return `true` from
+  `IsZero()` but **`false`** from `IsNull()` and `Valid()`, and reading and
+  writing keep them as text rather than turning them into SQL `NULL` or JSON
+  `null`.
 
 The non-nullable `X` follows the same rule in SQL: it reads SQL NULL and a
 blank string as its zero value, and `Value` writes a blank `X` as SQL NULL.
@@ -233,8 +238,8 @@ give an empty non-nil value. The rule holds for:
 - the `nullable` arrays, for SQL, and for JSON through `encoding/json`'s
   default slice encoding;
 - `types.Set[T]`, for JSON (it has no SQL methods);
-- `email.AddressSet`, for SQL (its JSON is an object keyed by the normalized
-  addresses, like Go's default map encoding).
+- `email.AddressSet`, for SQL and JSON (its `MarshalJSON` writes a sorted JSON
+  array of keys as stored, with `null` for nil and `[]` for empty).
 
 Before the 2026-09-02 release, `uu.IDSet.Value` wrote NULL for an empty set
 and silently nulled the column; see [CHANGELOG.md](../CHANGELOG.md).
@@ -319,15 +324,17 @@ difference:
 | `nullable.Type[T]` and the money aliases           | never, writes `null` | null, but not a present zero         |
 | `nullable.Time` (a struct)                         | never, writes `null` | the zero time                        |
 | `uu.IDSlice`, `nullable` arrays                    | nil and empty        | nil only                             |
-| `date.NullableDate`                                | `""`                 | `""`, `"0001-01-01"`, `"0000-00-00"` |
-| `date.NullableYearMonth`, `date.NullableYearQuarter` | `""`               | `""` and the zero values             |
+| `date.NullableDate`                                | `""`                 | `""`, whitespace, `"0001-01-01"`, `"0000-00-00"` (any `IsZero()` date) |
+| `date.NullableYearMonth`, `date.NullableYearQuarter` | `""`               | `""`, whitespace, and zero periods (`"0001-01"`, `"0000-00"`, `"0001-Q1"`, `"0000-Q0"`) |
 | `money.DecimalAmount`, `money.CentAmount`          | `CentAmount(0)` only | a zero amount                        |
 
 Tag optional fields with `omitzero`. It omits the null value of every
-`NullableX` and keeps the empty set apart from the nil set. A whitespace-only
-value, which several string based `NullableX` types also treat as null, is not
-omitted but written as `null`. Be careful with `omitzero` on non-nullable
-types that have an `IsZero` method: `money.DecimalAmount` and
+`NullableX` and keeps an empty set apart from a nil set. For string-based
+`NullableX` types without an `IsZero()` method, a whitespace-only value is
+written as `null` rather than omitted (while `date.NullableDate`,
+`date.NullableYearMonth`, and `date.NullableYearQuarter` implement `IsZero()`
+and omit whitespace-only values too). Be careful with `omitzero` on
+non-nullable types that have an `IsZero` method: `money.DecimalAmount` and
 `money.CentAmount` drop a real zero amount, and `date.Date` drops
 `"0001-01-01"`.
 
@@ -360,6 +367,7 @@ it by its underlying kind.
 | `email.Address`                                    | `""`       | NULL               | `""`            | `""`           |
 | `email.AddressList`                                | `""`       | NULL               | `""`            | `""`           |
 | `email.NullableAddress`                            | `""`       | NULL               | `null`          | null           |
+| `email.NullableAddressList`                        | `""`       | NULL               | `null`          | null           |
 | `email.AddressSet`                                 | nil        | NULL               | `null`          | nil            |
 | `money.Amount`, `money.Rate`                       | `0`        | `float64` 0 (kind) | `0`             | error          |
 | `money.CentAmount`                                 | `0`        | `int64` 0 (kind)   | `0`             | error          |

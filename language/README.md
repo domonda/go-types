@@ -2,7 +2,9 @@
 
 ISO 639-1 two-letter language codes. `Code` normalizes the language identifiers found in HTTP headers, locales and other standards (`"EN"`, `"deu"`, `"ger"`, `"en-US"`, `"zh_Hant"`) to the canonical lower-case ISO 639-1 code, returns English language names, and reads and writes SQL, JSON and XML. Two lookup functions cover the full ISO 639-3 tables. The `date` package uses `Code` as a parsing hint.
 
-    import "github.com/domonda/go-types/language"
+```go
+import "github.com/domonda/go-types/language"
+```
 
 ## Code
 
@@ -29,7 +31,7 @@ names := language.Code("").EnumStrings() // []string{"aa", "ab", "af", ...}
 
 | Identifier                   | Description                                        |
 |------------------------------|----------------------------------------------------|
-| `ParseCode(str)`             | Canonical code from a code, tag or English language name, see below. |
+| `ParseCode[S ~string](str S) (Code, error)` | Canonical code from a code, tag, or English language name, see below. |
 | `Normalized()`               | The canonical ISO 639-1 code for the input shapes listed below. On failure returns the input unchanged and an error that quotes it. |
 | `Valid()`                    | True if `Normalized()` succeeds, so `Code("EN").Valid()` is true. |
 | `Validate()`                 | The error of `Normalized()`, which quotes the input, or nil. |
@@ -40,7 +42,7 @@ names := language.Code("").EnumStrings() // []string{"aa", "ab", "af", ...}
 | `ISO6393Name(code)`          | English reference name of an ISO 639-3 code (`"deu"` gives `"German"`), `""` if unknown. |
 | `ISO6393Macrolanguage(code)` | ISO 639-3 macrolanguage of an individual language (`"twi"` gives `"aka"`), `""` if none. |
 
-Implements: `fmt.Stringer`, `database/sql.Scanner`, `database/sql/driver.Valuer`, `encoding/json.Marshaler`, `encoding/json.Unmarshaler`, `encoding.TextMarshaler`, `encoding/xml.Unmarshaler`, `encoding/xml.UnmarshalerAttr`, `encoding/xml.MarshalerAttr`, `types.NormalizableValidator[Code]` and `JSONSchema()` (`{"type":"string","pattern":"^[a-z]{2}$"}`). `ScanString` makes it a `strfmt.Scannable`, which reads a code like `Scan`. `Code` has no `UnmarshalText`, so `encoding/json` reads the keys of a `map[Code]V` as given.
+Implements: `fmt.Stringer`, `database/sql.Scanner`, `database/sql/driver.Valuer`, `encoding/json.Marshaler`, `encoding/json.Unmarshaler`, `encoding.TextMarshaler`, `encoding/xml.Unmarshaler`, `encoding/xml.UnmarshalerAttr`, `encoding/xml.MarshalerAttr`, `strfmt.Scannable`, `types.NormalizableValidator[Code]`, and `JSONSchema()` (`{"title":"Language Code","type":"string","pattern":"^[a-z]{2}$"}`). `ScanString(source, validate)` trims like `Scan` when `validate` is false, and stores `Normalized()` (or returns its error, including for blank input) when `validate` is true. `Code` has no `UnmarshalText`, so `encoding/json` reads the keys of a `map[Code]V` as given.
 
 `Valid` and `Validate` are hand-written and carry a `// #custom` marker, so go-enum keeps them. They normalize first like those of `country.Code` and `money.Currency`. Reading and `Value` only trim. Call `Normalized()` for the ISO 639-1 code. `String` is the one go-enum generates: it returns the stored code.
 
@@ -170,7 +172,7 @@ func main() {
 
 | File              | Content                                            | Maintained by                               |
 |-------------------|----------------------------------------------------|---------------------------------------------|
-| `code.go`         | `Code`, its methods and the ISO 639-1 constants; `Enums()` and `EnumStrings()` at the end | hand; go-enum for `Enums` and `EnumStrings` |
+| `code.go`         | `Code`, its methods and the ISO 639-1 constants; `Enums()`, `EnumStrings()`, and `String()` at the end | hand; go-enum for `Enums`, `EnumStrings`, and `String` |
 | `constants.go`    | `codeNames`: ISO 639-1 code to English name        | hand                                        |
 | `iso6393.go`      | `iso6393To1`: ISO 639-2/T, 639-2/B and 639-3 codes to ISO 639-1, and the two lookup functions | hand                                        |
 | `iso6393names.go` | `iso6393Names`: ISO 639-3 code to English name     | `gen-lang-maps`                             |

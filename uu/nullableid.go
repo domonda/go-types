@@ -19,19 +19,18 @@ import (
 var IDNull NullableID
 
 // NullableID is a UUID where the Nil UUID "00000000-0000-0000-0000-000000000000"
-// is interpreted as the null values for SQL and JSON.
+// is interpreted as the null value for SQL and JSON.
 type NullableID [16]byte
 
 // Compile-time check that NullableID implements nullable.NullSetable[ID]
 var _ nullable.NullSetable[ID] = (*NullableID)(nil)
 
 // NullableIDFromString parses a string as NullableID supporting multiple formats:
-//
-// After removing optional surrounding quotes "" or braces {}:
-//   - 22 characters: Base64 URL encoding without padding (e.g., "abcdefghijklmnopqrstuv")
-//   - 32 characters: Hex encoding without dashes (e.g., "6ba7b8109dad11d180b400c04fd430c8")
-//   - 36 characters: Standard dashed format (e.g., "6ba7b810-9dad-11d1-80b4-00c04fd430c8")
-//   - URN format: "urn:uuid:" prefix followed by 36-character dashed format
+//   - URN format: "urn:uuid:" prefix followed by 36-character dashed format (without surrounding quotes or braces)
+//   - After removing optional surrounding quotes "" or braces {}:
+//     - 22 characters: Base64 URL encoding without padding (e.g., "abcdefghijklmnopqrstuv")
+//     - 32 characters: Hex encoding without dashes (e.g., "6ba7b8109dad11d180b400c04fd430c8")
+//     - 36 characters: Standard dashed format (e.g., "6ba7b810-9dad-11d1-80b4-00c04fd430c8")
 //
 // The Nil UUID "00000000-0000-0000-0000-000000000000" is interpreted as NULL.
 // See IDFromString for more format examples.
@@ -67,11 +66,12 @@ func NullableIDFromStringOrNull[S ~string](str S) NullableID {
 // Binary format (16 bytes):
 //   - Raw 16-byte UUID representation
 //
-// String formats (after removing optional surrounding quotes "" or braces {}):
-//   - 22 bytes: Base64 URL encoding without padding (e.g., "abcdefghijklmnopqrstuv")
-//   - 32 bytes: Hex encoding without dashes (e.g., "6ba7b8109dad11d180b400c04fd430c8")
-//   - 36 bytes: Standard dashed format (e.g., "6ba7b810-9dad-11d1-80b4-00c04fd430c8")
-//   - URN format: "urn:uuid:" prefix followed by 36-byte dashed format
+// String formats:
+//   - URN format: "urn:uuid:" prefix followed by 36-byte dashed format (without surrounding quotes or braces)
+//   - After removing optional surrounding quotes "" or braces {}:
+//     - 22 bytes: Base64 URL encoding without padding (e.g., "abcdefghijklmnopqrstuv")
+//     - 32 bytes: Hex encoding without dashes (e.g., "6ba7b8109dad11d180b400c04fd430c8")
+//     - 36 bytes: Standard dashed format (e.g., "6ba7b810-9dad-11d1-80b4-00c04fd430c8")
 //
 // The Nil UUID "00000000-0000-0000-0000-000000000000" is interpreted as NULL.
 // See IDFromBytes for more details.
@@ -144,9 +144,9 @@ func NullableIDFromAny(val any) (NullableID, error) {
 // if the conversion is not possible or the ID is not valid.
 //
 // Supported types (via IDSource constraint):
-//   - string: parsed using NullableIDFromString (supports all format variations) and validated
-//   - []byte: parsed using NullableIDFromBytes (supports all format variations) and validated
-//   - ID, NullableID, [16]byte: validated and converted
+//   - ~string: parsed using NullableIDFromString (supports all format variations) and validated
+//   - ~[]byte: parsed using NullableIDFromBytes (supports all format variations) and validated
+//   - ~[16]byte (including ID, NullableID): validated and converted
 //
 // For string and []byte inputs, supports:
 //   - Binary format (16 bytes for []byte only)
@@ -406,7 +406,7 @@ func (NullableID) JSONSchema() *jsonschema.Schema {
 }
 
 // MarshalText implements encoding.TextMarshaler.
-// It will encode a blank string when this String is null.
+// It encodes a blank string when this NullableID is null.
 func (n NullableID) MarshalText() ([]byte, error) {
 	if n == IDNull {
 		return []byte{}, nil
@@ -423,7 +423,7 @@ func (n *NullableID) MarshalXMLAttr(name xml.Name) (xml.Attr, error) {
 }
 
 // UnmarshalText implements encoding.TextUnmarshaler.
-// It will unmarshal to a null String if the input is a blank string.
+// It unmarshals to IDNull if the input is a blank string.
 func (n *NullableID) UnmarshalText(text []byte) (err error) {
 	if len(text) == 0 {
 		*n = IDNull

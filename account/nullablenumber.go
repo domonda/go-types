@@ -35,7 +35,7 @@ const NumberNull NullableNumber = ""
 // where an empty string represents NULL.
 type NullableNumber string
 
-// NullableNumberFrom returns an NullableNumber for the passed string
+// NullableNumberFrom returns a NullableNumber for the passed string
 // or an error if the string is not a valid account number.
 // It trims leading and trailing whitespace from the passed string
 // and interprets an empty string as null.
@@ -95,13 +95,13 @@ func (n NullableNumber) HasSuffix(suffix string) bool {
 	return strings.HasSuffix(string(n), suffix)
 }
 
-// IsNumeric indicates if the Number only contains digits.
+// IsNumeric indicates if the NullableNumber only contains digits (false for null).
 func (n NullableNumber) IsNumeric() bool {
 	return Number(n).IsNumeric()
 }
 
 // ValidateNumeric returns a wrapped ErrAlphanumericNumber
-// error if the Number is not numeric.
+// error if the NullableNumber is null or not numeric.
 func (n NullableNumber) ValidateNumeric() error {
 	if !n.IsNumeric() {
 		return fmt.Errorf("%w: %q", ErrAlphanumericNumber, n)
@@ -123,7 +123,7 @@ func (n NullableNumber) IsNotNull() bool {
 	return !n.IsNull()
 }
 
-// SetNull sets and empty string representing null
+// SetNull sets an empty string representing null.
 func (n *NullableNumber) SetNull() {
 	*n = NumberNull
 }

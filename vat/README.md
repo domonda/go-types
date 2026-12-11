@@ -2,7 +2,9 @@
 
 European VAT identification numbers. `ID` normalizes VAT IDs as they appear on invoices and in forms (`"atu 1022 3006"`, `"DE 167-015-661"`) to the canonical form, checks the country format and, for most countries, the check digit, finds VAT IDs in text, and reads and writes SQL, JSON and XML. The checks run offline: they do not ask VIES whether a number is registered. Use `ID` for required VAT IDs and `NullableID` for optional ones.
 
-    import "github.com/domonda/go-types/vat"
+```go
+import "github.com/domonda/go-types/vat"
+```
 
 ## ID
 
@@ -79,9 +81,9 @@ The formats and checksum functions live in `formats.go` (`idRegex` and `checkSum
 
 | Identifier                     | Description                                        |
 |--------------------------------|----------------------------------------------------|
-| `NormalizeVATID(str)`          | `ID(str).Normalized()`.                            |
-| `StringIsVATID(str)`           | `ID(str).Valid()`.                                 |
-| `BytesAreVATID(b)`             | `ID(b).Valid()`.                                   |
+| `NormalizeVATID[S ~string](str S) (ID, error)` | `ID(str).Normalized()`.                            |
+| `StringIsVATID(str string) bool`               | `ID(str).Valid()`.                                 |
+| `BytesAreVATID(str []byte) bool`               | `ID(str).Valid()`.                                 |
 | `Normalized()`                 | The canonical ID or a wrapped `ErrInvalidID`, see above. |
 | `NormalizedOrNull()`           | The canonical ID as `NullableID`, or `Null` if invalid. |
 | `Valid()`                      | True if `Normalized()` succeeds, whatever the spelling. |
@@ -113,8 +115,8 @@ const Null NullableID = ""
 | `NormalizedNotNull()`              | `ID(n).Normalized()`: an error for `Null`.         |
 | `Valid()`, `Validate()`            | `Null` is valid, otherwise like `ID`.              |
 | `ValidAndNotNull()`                | Valid and not `Null`.                              |
-| `ValidAndNormalized()`             | True for `Null` and for a canonical ID.            |
-| `ValidateIsNormalized()`           | Like `ID`, but nil for `Null`.                     |
+| `ValidAndNormalized()`             | True for `Null` (`""`) and for a canonical ID. False for a whitespace-only null like `"  "`, which normalizes to `""`. |
+| `ValidateIsNormalized()`           | Like `ID`, but nil for `Null` (`""`). Returns a non-`ErrInvalidID` error for whitespace-only null like `"  "`. |
 | `ValidateIsNormalizedAndNotNull()` | `ID(n).ValidateIsNormalized()`: an error for `Null`. |
 | `IsNull()`, `IsNotNull()`          | Null is `""` or only runes that `strutil.TrimSpace` removes. |
 | `Get()`                            | The `ID`; panics if null.                          |
@@ -168,7 +170,7 @@ var IDFinder idFinder
 - **Only listed prefixes.** A valid country without a format, like `US`, is rejected.
 - **Format only for some countries.** CH, IE, IS, LI, NL, SM and `EU` have no checksum; CZ (9 and 10 digits), FR (letter keys), GB/XI (`GD`, `HA`) and LV (natural persons) are checked partly. A well-formed made-up number passes there.
 - **The length limit applies after normalization.** `"AT - U - 1022 - 3006"` (20 characters) is valid. That's why the JSON schema has no `maxLength`: it would reject formatted JSON input that `Normalized` accepts.
-- **`"No."` is not Norway.** Input starting with `"No."` or `"no."` is rejected, because it is far more often the English abbreviation for number.
+- **`"No."` is not Norway.** Raw input starting with `"No."` or `"no."` (without leading whitespace) is rejected with `"has an invalid check-sum"`, because it is far more often the English abbreviation for number.
 - **`ID` is not nullable.** `ID("")` is invalid, `Value` writes it as SQL NULL, and `Scan(nil)` reads `""`, so a `NOT NULL` column rejects it. Use `NullableID` for nullable columns.
 - **`Value` writes invalid IDs.** It trims and uppercases, including `"bad"` as `"BAD"`, and does not return `ErrInvalidID`. `Normalized()` still does.
 - **A VAT ID built in Go keeps its spelling until it is read or written.** `Scan`, JSON and XML trim and uppercase but do not strip spaces or punctuation: `"atu 1022 3006"` becomes `"ATU 1022 3006"`, not `"ATU10223006"`. `fmt` prints the stored ID. Call `Normalized()` for the canonical form.
@@ -239,6 +241,7 @@ func main() {
 	b, _ := json.Marshal(inv)
 	fmt.Println(string(b))
 
+	// Value() trims and uppercases while keeping internal spaces
 	v, _ := vat.ID("atu 1022 3006").Value()
 	fmt.Println(v)
 	v, _ = vat.Null.Value()
@@ -248,7 +251,7 @@ func main() {
 	// "ATU 10223006" -> ATU10223006
 	// "DE 136725570" -> DE136725570
 	// {"supplierVatId":"ATU10223006","buyerVatId":null}
-	// ATU10223006
+	// ATU 1022 3006
 	// <nil>
 }
 ```

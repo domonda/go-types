@@ -2,7 +2,7 @@
 
 Banking identifiers: IBAN and BIC (SWIFT code) with validation and normalization, nullable variants for optional columns, an `Account` that combines them with currency and holder, finders that extract IBANs and BICs from text, and XML structs for ISO 20022 CAMT.053 bank statements.
 
-```
+```go
 import "github.com/domonda/go-types/bank"
 ```
 
@@ -31,15 +31,15 @@ There is no uppercasing and no removal of dashes or other punctuation.
 
 | Function / Method                                  | Description                                        |
 |----------------------------------------------------|----------------------------------------------------|
-| `NormalizeIBAN(str) (IBAN, error)`                 | `IBAN(str).Normalized()`.                          |
-| `StringIsIBAN(str) bool`                           | `NormalizeIBAN` succeeds, so whitespace is accepted. |
+| `NormalizeIBAN[S ~string](str S) (IBAN, error)`    | `IBAN(str).Normalized()`.                          |
+| `StringIsIBAN(str string) bool`                    | `NormalizeIBAN` succeeds, so whitespace is accepted. |
 | `iban.Normalized() (IBAN, error)`                  | Compact form without whitespace, see the rules above. |
 | `iban.NormalizedWithSpaces() (IBAN, error)`        | Normalized in groups of 4 characters: `DE89 3704 0044 0532 0130 00`. |
 | `iban.NormalizedOrNull() NullableIBAN`             | Normalized, or `IBANNull` if invalid.              |
 | `iban.Valid() bool`, `iban.Validate() error`       | `Normalized` succeeds.                             |
 | `iban.ValidAndNormalized() bool`                   | Valid and already in compact form.                 |
 | `iban.CountryCode() country.Code`                  | Country of the normalized IBAN, `country.Invalid` if invalid. |
-| `iban.BankAndAccountNumbers() (bankNo, accountNo string, err error)` | Bank and account number of a normalized AT (5 + 11 digits), CH (5 + 12), or DE (8 + 10) IBAN. Error for invalid IBANs and other countries. |
+| `(*IBAN).BankAndAccountNumbers() (bankNo, accountNo string, err error)` | Pointer receiver (panics on nil `*IBAN`). Bank and account number of a normalized AT (5 + 11 digits), CH (5 + 12), or DE (8 + 10) IBAN. Error for invalid IBANs and other countries. |
 | `iban.Nullable() NullableIBAN`                     | Type conversion.                                   |
 | `iban.ScanString(source, validate) error`          | Without `validate` like `Scan`. With `validate` the normalized source or the error of `Normalized`, also for a blank source. |
 | `iban.Scan(value) error`, `iban.Value()`, JSON and XML | See [Serialization](#serialization).               |
@@ -71,7 +71,7 @@ An `IBAN` where `""` is the null value. A value of only the runes that `strutil.
 | `StringOr(defaultString) string`                | As stored, or the default if null.                 |
 | `Set(IBAN)`, `SetNull()`                        | `Set("")` sets null.                               |
 | `ScanString(source, validate) error`            | `""`, whitespace only, `NULL`, `null`, and `nil` set null, other values like `IBAN.ScanString`. |
-| `Scan(value) error`, `Value()`, `MarshalJSON()` | See [Serialization](#serialization).               |
+| `Scan(value any) error`, `Value()`, JSON and XML | See [Serialization](#serialization).               |
 | `JSONSchema()`                                  | `IBANRegex` string or null.                        |
 
 Implements: `sql.Scanner`, `driver.Valuer`, `json.Marshaler`, `json.Unmarshaler`, `encoding.TextMarshaler`, `xml.Unmarshaler`, `xml.UnmarshalerAttr`, `xml.MarshalerAttr`, `strfmt.Scannable`, `nullable.NullSetable[IBAN]`, `types.NormalizableValidator[NullableIBAN]`. No `String` method.
@@ -88,12 +88,12 @@ const (
 type BIC string
 ```
 
-A BIC has 8 or 11 uppercase characters: a 4 letter institution code, a 2 letter country code at positions 5 and 6 that must be a valid `country.Code`, a 2 character location code, and an optional 3 character branch code where `XXX` means the primary office. `Validate` also rejects an internal deny-list of German words with valid BIC syntax that turn up when scanning documents: `AMTSGERICHT`, `AUTOBANK`, `DEUTSCHLAND`, `DIENSTGEBER`, `DOCUMENT`, `DOKUMENT`, `FACILITY`, `GELISTET`, `GESAMTNETTO`. The 8 character words are also rejected with the `XXX` branch code that `Normalized` appends, like `AUTOBANKXXX`.
+A BIC has 8 or 11 uppercase characters: a 4-letter institution code, a 2-letter country code at positions 5 and 6 that must be a valid `country.Code`, a 2-character location code, and an optional 3-character branch code where `XXX` means the primary office. `Validate` also rejects an internal deny-list of 9 German and English words with valid BIC syntax that turn up when scanning documents: `AMTSGERICHT`, `AUTOBANK`, `DEUTSCHLAND`, `DIENSTGEBER`, `DOCUMENT`, `DOKUMENT`, `FACILITY`, `GELISTET`, `GESAMTNETTO`. The 8-character words are also rejected with the `XXX` branch code that `Normalized` appends, like `AUTOBANKXXX`.
 
 | Function / Method                                  | Description                                        |
 |----------------------------------------------------|----------------------------------------------------|
-| `NormalizeBIC(str) (BIC, error)`                   | `BIC(str).Normalized()`.                           |
-| `StringIsBIC(str) bool`                            | `BIC(str).Valid()`.                                |
+| `NormalizeBIC[S ~string](str S) (BIC, error)`      | `BIC(str).Normalized()`.                           |
+| `StringIsBIC(str string) bool`                     | `BIC(str).Valid()`.                                |
 | `bic.Validate() error`, `bic.Valid() bool`         | Normalizes first: length 8 or 11 after removing all whitespace, syntax, country code, deny-list. |
 | `bic.Normalized() (BIC, error)`                    | Removes all whitespace, validates, and appends `XXX` to an 8 character BIC. Returns the input unchanged with the error. |
 | `bic.NormalizedShort() (BIC, error)`               | Like `Normalized`, but removes the `XXX` suffix of an 11 character BIC. |
@@ -134,7 +134,7 @@ A `BIC` where `""` is the null value. A value of only the runes that `strutil.Tr
 | `StringOr(defaultString) string`                | As stored, or the default if null.                 |
 | `Set(BIC)`, `SetNull()`                         | `Set("")` sets null.                               |
 | `ScanString(source, validate) error`            | `""`, whitespace only, `NULL`, `null`, and `nil` set null, other values like `BIC.ScanString`. |
-| `Scan(value) error`, `Value()`, `MarshalJSON()` | See [Serialization](#serialization).               |
+| `Scan(value any) error`, `Value()`, JSON and XML | See [Serialization](#serialization).               |
 | `JSONSchema()`                                  | `BICRegex` string or null.                         |
 
 Implements: `sql.Scanner`, `driver.Valuer`, `json.Marshaler`, `json.Unmarshaler`, `encoding.TextMarshaler`, `xml.Unmarshaler`, `xml.UnmarshalerAttr`, `xml.MarshalerAttr`, `strfmt.Scannable`, `nullable.NullSetable[BIC]`, `types.NormalizableValidator[NullableBIC]`. No `String` method. There is no `CountryCode` or `NormalizedShort`, use `Get()` first.
@@ -154,7 +154,7 @@ type Account struct {
 |-----------------------------|----------------------------------------------------|
 | `Valid() bool`              | Not nil, and `IBAN`, `BIC`, and `Currency` are valid. |
 | `Validate() error`          | The validation errors of `IBAN`, `BIC`, and `Currency` joined with `errors.Join`, an error for a nil pointer. |
-| `Normalize() error`         | Normalizes `IBAN`, `BIC`, and `Currency` in place and returns their joined errors. Invalid fields stay unchanged. |
+| `Normalize() error`         | Normalizes `IBAN`, `BIC`, and `Currency` in place and returns their joined errors (or an error for a nil pointer). Invalid fields stay unchanged. |
 | `String() string`           | Debug form with the fields as stored, like `bank.Account{DE89370400440532013000, BIC: COBADEFFXXX, EUR, "Jane Doe"}`. Panics on a nil pointer. |
 | `Scan(value) error`         | `string` or `[]byte` decoded with `UnmarshalJSON`. |
 | `UnmarshalJSON(j) error`    | A JSON object, or a JSON string with an IBAN. See [Serialization](#serialization). |
@@ -224,18 +224,24 @@ The tag paths start below the root element, which is not checked.
 
 ## Serialization
 
-`IBAN`, `BIC`, and their nullable variants follow the rules of [Reading and writing values](../README.md#reading-and-writing-values): `Scan`, JSON and XML trim and uppercase. Internal spaces stay, and an 8-character BIC is not extended. `fmt` prints the stored value.
+`IBAN`, `BIC`, and their nullable variants follow the rules of [Reading and writing values](../README.md#reading-and-writing-values): SQL `Scan`/`Value`, JSON, XML, and `MarshalText` trim surrounding whitespace and uppercase letters, while preserving internal spaces, keeping 8-character BICs at 8 characters, and writing invalid values back without error. `fmt` prints the stored value.
 
-| Type                          | `Value()` writes                                   | `Scan` accepts                                     | JSON                                               | Text and XML                                       |
-|-------------------------------|----------------------------------------------------|----------------------------------------------------|----------------------------------------------------|----------------------------------------------------|
-| `IBAN`, `BIC`                 | Trimmed and uppercased, blank as NULL. Internal spaces stay. An 8-character BIC stays 8 characters. An invalid value is written, not rejected | `string` and `[]byte` trimmed and uppercased, blank as `""`, NULL as `""`, other types are errors | `MarshalJSON` writes the same prettification, blank as `""`. `UnmarshalJSON` reads like `Scan`, `null` leaves the value unchanged | `MarshalText` like `MarshalJSON`. XML elements and attributes read like `Scan`. No `UnmarshalText`. `ScanString` with validate still calls `Normalized` |
-| `NullableIBAN`, `NullableBIC` | Null (see `IsNull`) as NULL, else like `IBAN` and `BIC` | Like `IBAN`, NULL and blank as null                | `MarshalJSON` writes null as `null`, else like `IBAN` and `BIC`. `UnmarshalJSON` reads like `Scan` and sets null for `null`, other JSON values are errors | `MarshalText` writes `""` for null, else like `IBAN` and `BIC`. XML like `Scan` |
-| `Account`                     | No `Valuer`, marshal to JSON yourself              | `string` or `[]byte` with JSON or an IBAN, see `UnmarshalJSON`. NULL is an error. | Marshal: `{"iban":"...","bic":"...","currency":"...","holder":"..."}`, `iban` always, the others omitted when empty. Unmarshal: a JSON object is decoded with the field types. A JSON string is trimmed and uppercased and kept even when the IBAN is invalid; `BIC`, `Currency`, and `Holder` become null. `null` leaves the account unchanged. A JSON array is an error. | `UnmarshalText` trims and uppercases a bare IBAN the same way, and still errors on a value that is not an object or a complete string |
+| Format / Operation | `IBAN`, `BIC` | `NullableIBAN`, `NullableBIC` |
+|---|---|---|
+| SQL `Value()` | Trimmed and uppercased; blank writes SQL `NULL`. Invalid values are written, not rejected. | Null (per `IsNull`) writes SQL `NULL`; otherwise like `IBAN` / `BIC`. |
+| SQL `Scan` | `string` or `[]byte` trimmed and uppercased; blank or `NULL` becomes `""`; other types error. | Same, with blank or `NULL` becoming null (`IBANNull` / `BICNull`). |
+| JSON (`MarshalJSON` / `UnmarshalJSON`) | Marshals trimmed and uppercased (blank as `""`). Unmarshals strings like `Scan`; `null` leaves the value unchanged; other JSON types error. | Marshals null as `null`; otherwise like `IBAN` / `BIC`. Unmarshals `null` as null; other non-string JSON types error. |
+| Text & XML (`MarshalText`, `UnmarshalXML*`) | `MarshalText` matches `MarshalJSON` (blank as `""`). XML elements/attributes read like `Scan`. No `UnmarshalText`. `ScanString(s, true)` normalizes. | `MarshalText` writes `""` for null; XML reads like `Scan`. `ScanString` also treats `"NULL"`, `"null"`, and `"nil"` as null. |
+
+**`Account` serialization:**
+- **SQL:** No `driver.Valuer` (marshal to JSON yourself). `Scan` accepts `string` or `[]byte` and delegates to `UnmarshalJSON`; SQL `NULL` returns an error.
+- **JSON:** Marshals as `{"iban":"...","bic":"...","currency":"...","holder":"..."}` (`iban` is always present; the other fields use `omitempty`). `UnmarshalJSON` accepts either a JSON object (decoded with each field's unmarshaler) or a JSON string (trimmed and uppercased as an IBAN even if invalid, resetting `BIC`, `Currency`, and `Holder` to null). JSON `null` leaves the account unchanged; arrays, numbers, and booleans error.
+- **Text:** `UnmarshalText` trims whitespace, accepts either a JSON object/string or a bare unquoted IBAN (trimmed and uppercased), and rejects non-object/non-string inputs such as `NULL`, `TRUE`, `FALSE`, `NIL`, numbers, or arrays.
 
 ## Gotchas
 
 - **IBAN normalization only removes whitespace.** `de89370400440532013000` fails with `invalid IBAN country code` and `DE89-3704-0044-0532-0130-00` with `wrong IBAN length`. Uppercase or clean punctuation yourself.
-- **Validation normalizes, parsing a BIC doesn't.** `IBAN("DE89 3704 0044 0532 0130 00").Valid()`, `BIC("BKAU AT WW").Valid()`, `StringIsIBAN` and `StringIsBIC` are true. `IBAN.ScanString`, `BIC.ScanString` and `IBANParser` normalize, while `BICParser` rejects whitespace, because it returns the BIC as given.
+- **Validation normalizes; `BICParser` does not.** `IBAN("DE89 3704 0044 0532 0130 00").Valid()`, `BIC("BKAU AT WW").Valid()`, `StringIsIBAN`, and `StringIsBIC` are all true. `IBAN.ScanString(s, true)`, `BIC.ScanString(s, true)`, and `IBANParser` normalize, while `ScanString(s, false)` only trims and uppercases and `BICParser` rejects whitespace because it returns the BIC as given.
 - **A value built in Go keeps its spelling until it is read or written.** Reading trims and uppercases and keeps internal spaces, so `bank.IBAN("DE89 3704 0044 0532 0130 00")` stays grouped. It has `ValidAndNormalized() == false` until `Normalized()`.
 - **8 vs 11 character BICs.** `BIC("BKAUATWW") == BIC("BKAUATWWXXX")` is false. `Normalized` and `ScanString` with validate append `XXX`. Reading, `Value` and `MarshalJSON` keep 8 characters. `NormalizedShort` returns 8, and `ValidAndNormalized` is only true for the 11 character form. Normalize both sides before comparing.
 - **`fmt` prints the stored value.** `fmt` and `%s` print an IBAN with its spaces and the result of `NormalizedShort` with 8 characters, as stored.
@@ -250,7 +256,7 @@ The tag paths start below the root element, which is not checked.
 - **CAMT.053 limits.**
   - The `time.Time` fields are decoded as RFC 3339. A datetime without offset like `2024-01-31T10:00:00` aborts the whole `Decode` with a parse error.
   - The tags match the camt.053.001.02 element names: `<BIC>` (newer versions use `<BICFI>`) and `<Dt>` for dates (a `<DtTm>` alternative is ignored). Unknown elements are skipped without error, so fields stay empty.
-  - `IBAN`, `BIC`, and `Currency` are read like by `Scan`: trimmed and uppercased, internal spaces kept, without validation. `date.Date` is read like XML: surrounding whitespace is trimmed, and a date that is not already `YYYY-MM-DD` stays as written. An IBAN in groups of 4 stays grouped.
+  - `IBAN`, `BIC`, and `Currency` are read like by `Scan`: trimmed and uppercased, internal spaces kept, without validation. `date.Date` is read like XML: surrounding whitespace is trimmed, zero dates become `""`, and any other date that is not already `YYYY-MM-DD` stays as written. An IBAN in groups of 4 stays grouped.
   - With several `<Stmt>` elements, the scalar fields hold the values of the last statement, while `Balance` and `Entries` collect those of all statements. The same applies to several `<TxDtls>` within one entry.
   - Only the structured creditor reference is captured. `Ustrd`, `EndToEndId`, and `BkTxCd` are not.
 
@@ -274,14 +280,14 @@ func main() {
 	}
 	fmt.Println(iban)
 	spaced, _ := iban.NormalizedWithSpaces()
-	fmt.Println(string(spaced)) // fmt would call String, which removes the spaces
+	fmt.Println(spaced) // fmt prints the stored value, keeping spaces
 	bankNo, accountNo, err := iban.BankAndAccountNumbers()
 	fmt.Println(iban.CountryCode(), bankNo, accountNo, err)
 
 	bic, err := bank.NormalizeBIC("BKAU AT WW")
 	fmt.Println(bic, err)
 	short, _ := bic.NormalizedShort()
-	fmt.Println(string(short)) // String would append XXX again
+	fmt.Println(short) // fmt prints the stored 8-character BIC
 	fmt.Println(bank.StringIsBIC("BKAU AT WW"))
 
 	// Output:
