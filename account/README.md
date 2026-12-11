@@ -2,7 +2,7 @@
 
 Account number types with validation, numeric conversion, and SQL, JSON, XML, and text integration. Use `Number` for required account numbers and `NullableNumber` for optional ones. By default an account number is alphanumeric, may contain `_ - / : . ; ,`, and must start with `[0-9A-Za-z]`. The format is configurable with `NumberRegexp`.
 
-```
+```go
 import "github.com/domonda/go-types/account"
 ```
 
@@ -38,12 +38,12 @@ Errors wrap the sentinels with `%w`, so `errors.Is(err, account.ErrInvalidNumber
 
 | Function                                          | Description                                        |
 |---------------------------------------------------|----------------------------------------------------|
-| `NumberFrom(str) (Number, error)`                 | Trims whitespace and validates. `""` is an error.  |
-| `NumberFromUint(u) Number`                        | Decimal string from any unsigned integer (`uint(0)` gives `"0"`). |
-| `NumberFromInt(i) (Number, error)`                | Decimal string from any non-negative signed integer (`0` gives `"0"`, negative returns `ErrInvalidNumber`). |
-| `NullableNumberFrom(str) (NullableNumber, error)` | Trims whitespace and validates. `""` and whitespace give `NumberNull`. |
-| `NullableNumberFromUint(u) NullableNumber`        | Decimal string from any unsigned integer (`uint(0)` gives `NumberNull`). |
-| `NullableNumberFromInt(i) (NullableNumber, error)` | Decimal string from any non-negative signed integer (`0` gives `NumberNull`, negative returns `ErrInvalidNumber`). |
+| `NumberFrom[S ~string](str S) (Number, error)`    | Trims whitespace (`strings.TrimSpace`) and validates. `""` is an error. |
+| `NumberFromUint[U ~uint \| ~uint8 \| ~uint16 \| ~uint32 \| ~uint64 \| ~uintptr](u U) Number` | Decimal string from any unsigned integer (pass a typed value such as `uint(0)` for untyped literals; `uint(0)` gives `"0"`). |
+| `NumberFromInt[I ~int \| ~int8 \| ~int16 \| ~int32 \| ~int64](i I) (Number, error)` | Decimal string from any non-negative signed integer (`0` gives `"0"`, negative returns `ErrInvalidNumber`). |
+| `NullableNumberFrom[S ~string](str S) (NullableNumber, error)` | Trims whitespace (`strutil.TrimSpace`) and validates. `""` and whitespace give `NumberNull`. |
+| `NullableNumberFromUint[U ~uint \| ~uint8 \| ~uint16 \| ~uint32 \| ~uint64 \| ~uintptr](u U) NullableNumber` | Decimal string from any unsigned integer (`uint(0)` gives `NumberNull`). |
+| `NullableNumberFromInt[I ~int \| ~int8 \| ~int16 \| ~int32 \| ~int64](i I) (NullableNumber, error)` | Decimal string from any non-negative signed integer (`0` gives `NumberNull`, negative returns `ErrInvalidNumber`). |
 
 ## Methods
 
@@ -58,9 +58,9 @@ Both types have these methods. On `NullableNumber` they return `NullableNumber` 
 | `Uint() (uint64, error)`                           | Wrapped `ErrAlphanumericNumber` if not numeric, a `strconv` range error above `math.MaxUint64`. |
 | `UintPtr() (*uint64, error)`                       | Like `Uint`, nil on error.                         |
 | `Int() (int64, error)`                             | Wrapped `ErrAlphanumericNumber` if not numeric, so `-1` and `+1` are errors, a `strconv` range error above `math.MaxInt64`. |
-| `HasPrefix(prefix) bool`, `HasSuffix(suffix) bool` | `strings.HasPrefix`, `strings.HasSuffix`.          |
-| `Cut(sep) (before, after, found)`                  | `strings.Cut` with typed halves.                   |
-| `TrimLeadingZeros()`                               | Removes leading `'0'` characters, `"000"` gives `""`. |
+| `HasPrefix(prefix string) bool`, `HasSuffix(suffix string) bool` | `strings.HasPrefix`, `strings.HasSuffix`.          |
+| `Cut(sep string) (before, after Number, found bool)` | `strings.Cut` with typed halves (`NullableNumber` on `NullableNumber`). |
+| `TrimLeadingZeros() Number`                        | Removes leading `'0'` characters, `"000"` gives `""` (`NullableNumber` on `NullableNumber`). |
 | `String() string`                                  | The string unchanged, `""` for null.               |
 
 `Number` only:
@@ -81,7 +81,7 @@ Both types have these methods. On `NullableNumber` they return `NullableNumber` 
 
 ## Serialization
 
-Decoding trims whitespace and validates strings with `NumberRegexp`. Numbers (SQL `int64` and `float64`, JSON numbers) only have to be non-negative integers and are formatted as decimal string without a `NumberRegexp` check.
+Decoding trims whitespace (`strings.TrimSpace` for `Number`, `strutil.TrimSpace` for `NullableNumber`) and validates strings with `NumberRegexp`. Numeric inputs (SQL `int64`/`float64`, JSON `uint64` integers) only have to be non-negative integers and are formatted as decimal strings without a `NumberRegexp` check.
 
 | Value                               | `Value()`    | JSON      | XML element text |
 |-------------------------------------|--------------|-----------|------------------|
@@ -101,7 +101,7 @@ Writing trims like `strutil.TrimSpace` (whitespace, control and other non-printa
 | SQL `float64`            | Non-negative integer only, `-0` gives `"0"`, NaN, infinities, and fractions are errors | Like `Number`, `0` and `-0` are `NumberNull`     |
 | Other SQL types          | Error                                              | Error                                            |
 | JSON string              | Trimmed and validated, `""` is an error            | Trimmed and validated, `""` is `NumberNull`      |
-| JSON number              | Non-negative integer as decimal string, else error | Like `Number`, but `0` is `NumberNull`           |
+| JSON number              | Non-negative `uint64` integer as decimal string (floats like `1.0` and scientific notation like `1e2` are errors) | Like `Number`, but exact `0` is `NumberNull`     |
 | JSON `null`              | Error                                              | `NumberNull`                                     |
 | XML element text         | Trimmed and validated, empty is an error           | Trimmed and validated, empty is `NumberNull`     |
 | `UnmarshalText`          | Trimmed and validated, `""` is an error            | Trimmed and validated, `""` is `NumberNull`      |

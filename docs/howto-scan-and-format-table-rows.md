@@ -219,9 +219,9 @@ The messages below are the errors `strfmt.Scan` returns, after `errs.UnwrapCallS
 
 **`can't scan nil string "" into non-optional destination type bool with strict empty string parsing`.** The cell is empty or a `NilStrings` entry, and the field can't hold null. Make the field a pointer, like `*bool`, which scans an empty cell as nil. Or keep `StrictEmptyStringParsing` false, which scans it as the zero value.
 
-**`empty string can't be parsed as float`.** The same case for a `money.Amount` field: with strict parsing, `Amount.ScanString` gets the empty cell and fails. Use `*money.Amount` for an optional amount.
+**`empty string can't be parsed as float`.** The same case for a `money.Amount` field: with strict parsing, `Amount.ScanString` gets the empty cell and fails. Use `money.NullableAmount` (or `*money.Amount`) for an optional amount.
 
-**`parsing time "2023-02-30": day out of range`.** The date has a valid shape but doesn't exist. With `ValidateFunc` set to nil, `strfmt.Scan` passes `validate = false` to `ScanString`, and `date.Date` stores such a cell unchanged instead of failing. Keep the default `ValidateFunc` when you scan untrusted files.
+**`parsing time "2023-02-30": day out of range`.** The date has a valid shape but doesn't exist. With `ValidateFunc` set to nil, `strfmt.Scan` passes `validate = false` to `ScanString`, and `date.Date` trims the cell (clearing zero dates) and stores `"30.02.2023"` without failing. Keep the default `ValidateFunc` when you scan untrusted files.
 
 **`can't scan "maybe" as bool`.** The cell is not in `TrueStrings` or `FalseStrings`. Append the labels your files use, like `"x"`.
 

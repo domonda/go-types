@@ -6,9 +6,9 @@ Go types for the data that business documents are made of: money amounts and
 currencies, dates, IBANs and BICs, VAT IDs, country and language codes, email
 addresses and messages, and UUIDs. Each type parses the many ways people and
 other systems write a value, normalizes it to one canonical form, validates
-it, and round-trips through `database/sql`, `encoding/json` and
-`encoding/xml`. Optional
-values have `Nullable` variants that map to SQL `NULL` and JSON `null`.
+it, and round-trips through `database/sql`, `encoding/json`, and
+`encoding/xml`. Optional values have `Nullable` variants that map to SQL `NULL`
+and JSON `null`.
 
 ```
 go get github.com/domonda/go-types
@@ -120,121 +120,146 @@ The [docs index](docs/README.md) lists everything. By what you need:
 
 ## Conventions shared by all packages
 
-- Identifier types like `country.Code`, `vat.ID`, `bank.IBAN` and `uu.ID`
-  have an invalid zero value, and their `NullableX` variant uses that zero
-  value as SQL `NULL` and JSON `null`. Number types like `money.Amount`, where
-  zero is a valid value, use the generic `nullable.Type[T]` instead. See
+- **Nullability:** Identifier types like `country.Code`, `vat.ID`, `bank.IBAN`,
+  and `uu.ID` have an invalid zero value, and their `NullableX` variant uses
+  that zero value as SQL `NULL` and JSON `null`. Numeric types like
+  `money.Amount`, where zero is a valid value, use the generic
+  `nullable.Type[T]` instead. See
   [null conventions](docs/explanation-null-conventions.md).
-- `Valid() bool` and `Validate() error` accept the input that `Normalized()`
-  accepts, so `country.Code("de").Valid()` and `vat.ID("atu 1022 3006").Valid()`
-  are true. `ValidAndNormalized()` reports whether a value is already in
-  canonical form. See
+- **Validation vs. normalization:** `Valid() bool` and `Validate() error`
+  accept any input that `Normalized()` accepts, so `country.Code("de").Valid()`
+  and `vat.ID("atu 1022 3006").Valid()` are both true. `ValidAndNormalized()`
+  reports whether a value is already in canonical form. See
   [validation and normalization](docs/explanation-validation-and-normalization.md).
-- Reading and writing trim, and uppercase IBAN, BIC, VAT, currency and
-  year-quarter. Country codes, language codes, email addresses and
-  year-months are only trimmed. `Value()` writes an invalid value back.
-  `date.Date` on SQL still fully normalizes. `fmt` prints the stored value,
-  see [Reading and writing values](#reading-and-writing-values).
-  How each type is written to and read from SQL, JSON and XML, including its
-  zero and null values, is in the Serialization section of its package README.
-- `types.Validate` and `types.DeepValidate` work with any type that implements
-  `Validate() error` or `Valid() bool`, including your own.
+- **Reading and writing:** SQL, JSON, XML, and text codecs only clean up
+  values—trimming whitespace and uppercasing types written in uppercase—rather
+  than normalizing them, and `Value()` writes invalid values back without
+  failing (`date.Date` and `date.NullableDate` on SQL are the main exception).
+  `fmt` always prints the stored value. See
+  [Reading and writing values](#reading-and-writing-values) and the
+  Serialization section of each package README.
+- **Struct validation:** `types.Validate` and `types.DeepValidate` work with
+  any type that implements `Validate() error` or `Valid() bool`, including your
+  own.
 
 ## Reading and writing values
 
-SQL, JSON, XML and text only prettify a value. They trim surrounding
-whitespace, and uppercase letters where the type is written in upper case:
-`bank.IBAN`, `bank.BIC`, `vat.ID`, `money.Currency`, `date.YearQuarter`.
-`country.Code`, `language.Code`, `email.Address` and `date.YearMonth` are
-only trimmed, so `"Deutschland"` stays `"Deutschland"` and `"EN"` stays
-`"EN"`. An invalid value is written back after that prettification.
-`Value` does not refuse it. `Normalized()` is unchanged and is what
-`ScanString(s, true)` stores. Printing shows what is stored.
+SQL, JSON, XML, and text codecs do not rewrite values into their canonical
+form. Instead, they apply lightweight cleanup and preserve invalid values so a
+single bad record does not break a query or decode:
 
-`date.Date` is the exception on SQL. `Scan` and `Value` fully normalize,
-because a database date is not free text. A `time.Time` from the driver is
-stored with `OfTime`, which is already `YYYY-MM-DD`. JSON and XML only trim.
+- **Trim and uppercase:** `bank.IBAN`, `bank.BIC`, `vat.ID`, `money.Currency`,
+  and `date.YearQuarter` (plus their `Nullable` variants).
+- **Trim only:** `country.Code`, `language.Code`, `email.Address`,
+  `email.AddressList`, and `date.YearMonth` (plus their `Nullable` variants), so
+  `"Deutschland"` stays `"Deutschland"` and `"EN"` stays `"EN"`.
+- **Exceptions:**
+  - `date.Date` and `date.NullableDate` fully normalize on SQL `Scan` and
+    `Value` because a database date column is not free text; a `time.Time` from
+    the driver is converted with `OfTime` (already `YYYY-MM-DD`). Across SQL,
+    JSON, XML, `MarshalText`, and `ScanString(s, false)` (plus
+    `NullableDate.ScanString(s, true)`), zero dates such as `0001-01-01`,
+    `0000-00-00`, and `01.01.0001` are treated as blank/null; `Date.ScanString(s, true)`
+    rejects zero dates with an error.
+  - `uu.ID` and `uu.NullableID` are stored as 16-byte binary values and always
+    round-trip in canonical UUID form.
+  - When writing `email.Address`, `email.NullableAddress`, or `email.AddressList`
+    (`Value`/`MarshalJSON`/`MarshalText`), `email.NullableAddressList.Value`, or
+    `email.AddressSet` (`Value`/`MarshalText`), values containing unsafe control
+    characters (other than `\t`), bidi overrides/isolates, or invalid UTF-8 are
+    normalized—or have those runes stripped if invalid.
+
+An invalid value is written back after cleanup rather than rejected by `Value`.
+Call `Normalized()` (or `ScanString(s, true)`) when you need the canonical form.
+Printing with `fmt` or `String()` always shows the value as stored.
 
 ### Methods per format
 
 | Format                    | Read                               | Write                           |
 |---------------------------|------------------------------------|---------------------------------|
-| SQL, `database/sql`       | `Scan`                             | `Value`                         |
-| JSON, `encoding/json`     | `UnmarshalJSON`                    | `MarshalJSON`                   |
-| XML, `encoding/xml`       | `UnmarshalXML`, `UnmarshalXMLAttr` | `MarshalText`, `MarshalXMLAttr` |
-| Text, `strfmt` and CSV    | `ScanString`                       | `MarshalText`                   |
+| SQL (`database/sql`)      | `Scan`                             | `Value`                         |
+| JSON (`encoding/json`)    | `UnmarshalJSON`                    | `MarshalJSON`                   |
+| XML (`encoding/xml`)      | `UnmarshalXML`, `UnmarshalXMLAttr` | `MarshalText`, `MarshalXMLAttr` |
+| Text (`strfmt` and CSV)   | `ScanString`                       | `MarshalText`                   |
 | JSON object keys of a map | as given                           | as given                        |
-| `fmt`, templates, logs    |                                    | as stored                       |
+| `fmt`, templates, logs    | —                                  | as stored                       |
 
 ### Reading
+
+The table below uses `country.Code` and `country.NullableCode` as an example of
+a trim-only type. For uppercasing types (`bank.IBAN`, `bank.BIC`, `vat.ID`,
+`money.Currency`, `date.YearQuarter`), `" de "` is also uppercased to `"DE"`.
 
 | Input                    | `Scan`, JSON, XML, `ScanString(s, false)` | `ScanString(s, true)`               |
 |--------------------------|-------------------------------------------|-------------------------------------|
 | `"DE"`                   | `"DE"`                                    | `"DE"`                              |
 | `" de "`                 | `"de"`                                    | `"DE"`                              |
 | `"Deutschland"`          | `"Deutschland"`                           | `"DE"`                              |
-| `"XX"`                   | `"XX"`, no error                          | error                               |
+| `"XX"`                   | `"XX"` (no error)                         | error                               |
 | `""`, `"  "`             | `""`                                      | `Code`: error, `NullableCode`: null |
-| SQL `NULL`               | `""`                                      |                                     |
-| JSON `null`              | `Code`: unchanged, `NullableCode`: `""`   |                                     |
-| JSON number, SQL integer | error                                     |                                     |
+| SQL `NULL`               | `""`                                      | —                                   |
+| JSON `null`              | `Code`: unchanged, `NullableCode`: `""`   | —                                   |
+| JSON number, SQL integer | error                                     | —                                   |
 
-For `date.Date` and `date.NullableDate`, SQL `Scan` and `Value` treat the
-zero dates `0001-01-01` and `0000-00-00`, and spellings of them like
-`01.01.0001`, as blank. JSON and XML only trim, so those spellings stay.
-A `time.Time` from the driver is stored with `OfTime`, and the zero
-`time.Time` as `""`. `date.YearMonth` and `date.YearQuarter` read a
-`time.Time` as its month or quarter the same way, and keep a zero value
-such as `"0001-01"` or `"0001-Q1"` when it is already text.
+For `date.Date` and `date.NullableDate`, SQL `Scan` and `Value` normalize text
+to `YYYY-MM-DD`, and SQL, JSON, XML, `MarshalText`, and `ScanString(s, false)`
+(plus `NullableDate.ScanString(s, true)`) treat zero dates (`0001-01-01`,
+`0000-00-00`, `01.01.0001`, etc.) as blank (`""` / `Null`); `Date.ScanString(s, true)`
+rejects them with an error. A `time.Time` from a SQL driver is converted with
+`OfTime`, with the zero `time.Time` stored as `""`. `date.YearMonth` and
+`date.YearQuarter` likewise convert a `time.Time` from SQL to its month or
+quarter, but keep zero period strings such as `"0001-01"` or `"0001-Q1"` as
+text.
 
-Reading never fails because of the text itself. An invalid value is kept
-after prettification, so one bad row doesn't fail a whole query or JSON
-document, and `types.DeepValidate` reports it together with its field path.
+Reading never fails solely because a text value is invalid: the cleaned-up text
+is kept so one bad row does not abort an entire query or JSON decode, and
+`types.DeepValidate` can report every invalid field with its path.
 
 ### Writing
 
+Using `country.Code` and `country.NullableCode` (trim-only) again:
+
 | Value in Go             | `Value` (SQL) | `MarshalJSON`                        | `MarshalText`, XML | `fmt`, `String` |
 |-------------------------|---------------|--------------------------------------|--------------------|-----------------|
-| `"DE"`                  | `DE`          | `"DE"`                               | `DE`               | `DE`            |
-| `"de"`, converted in Go | `de`          | `"de"`                               | `de`               | `de`            |
-| `"XX"`                  | `XX`          | `"XX"`                               | `XX`               | `XX`            |
+| `"DE"`                  | `"DE"`        | `"DE"`                               | `DE`               | `DE`            |
+| `"de"` (converted in Go)| `"de"`        | `"de"`                               | `de`               | `de`            |
+| `"XX"`                  | `"XX"`        | `"XX"`                               | `XX`               | `XX`            |
 | `""`                    | `NULL`        | `Code`: `""`, `NullableCode`: `null` | empty              | empty           |
 
-`fmt`, templates and `String` show the value as it is stored. `Normalized()`
-is the canonical spelling, and it is not applied while reading or writing.
+`fmt`, templates, and `String()` show the value as stored; `Normalized()` is
+never applied implicitly during reading, writing, or formatting.
 
-XML writes `<country>DE</country>` for an element and `country="DE"` for an
-attribute field. A nil `*country.Code` attribute field is left out, with or
-without `omitempty`. A nil pointer `,chardata` field still makes
-`encoding/xml` panic, like a nil `*time.Time`, because `encoding/xml` calls
-`MarshalText` through the nil pointer and has no hook to skip it; use a
-non-pointer `,chardata` field.
+XML writes `<country>DE</country>` for elements and `country="DE"` for
+attributes. A nil `*country.Code` attribute field is omitted with or without
+`omitempty`. However, a nil pointer `,chardata` field makes `encoding/xml` panic
+(just like a nil `*time.Time`), because `encoding/xml` calls `MarshalText`
+through the nil pointer without a hook to skip it; use a non-pointer value for
+`,chardata` fields.
 
 ### Differences between types
 
 | Types                                              | Difference                                         |
 |----------------------------------------------------|----------------------------------------------------|
-| `country.Code`, `money.Currency`, `language.Code`  | `String()` is generated by go-enum and returns the stored value |
-| `date.YearMonth`, `date.YearQuarter` and their nullable types | `String()` returns the stored value                |
-| `vat.ID`, `bank.IBAN`, `bank.BIC`, `date.Date`, `email.Address` | no `String()` method, `fmt` prints the stored value |
-| `NullableX` variants                               | blank is null; `StringOr(alt)` returns `alt` only for null; `ScanString` also reads `NULL`, `null` and `nil` as null |
-| `language.Code`                                    | no nullable variant, its `""` is null              |
-| `email.AddressList`, `email.NullableAddressList`   | the list string is trimmed; addresses are not parsed or lowercased; `Value` does not reject an invalid list; normalize with `Normalized()` |
-| `email.AddressSet`, `types.Set[T]`                 | keys as stored, so `{"a@x.com", "A@x.com"}` and a padded key stay distinct; `AddressSet` writes a PostgreSQL `text[]` array in SQL, a sorted array as JSON, and an address list as text and XML; `MarshalText` refuses a key that would not read back as one list entry; normalize with `Normalized()` or `NormalizedAddressList()` |
-| Scan and `UnmarshalJSON` of the email collections  | read a PostgreSQL array, a JSON array, a JSON object with the addresses as keys, a JSON string and a plain address list |
-| `money.CurrencyAmount`, `money.CurrencyDecimalAmount` | currency trimmed and uppercased in `Value` and JSON, as stored in `String` |
-| `notnull.TrimmedString`, `nullable.TrimmedString`  | trimmed when read and in `String`                  |
-| `notnull.TrimmedString`, `nullable.TrimmedString`, `account.Number`, `account.NullableNumber` | `encoding/json` reads the keys of a map of them trimmed, so `" a"` and `"a"` merge into one key |
+| `country.Code`, `money.Currency`, `language.Code`  | `String()` is generated by `go-enum` and returns the stored value. |
+| `date.YearMonth`, `date.YearQuarter` (and nullable) | `String()` returns the stored value.               |
+| `vat.ID`, `bank.IBAN`, `bank.BIC`, `date.Date`, `email.Address` | No `String()` method; `fmt` prints the stored underlying string. |
+| `NullableX` variants                               | Blank/whitespace is null; `StringOr(alt)` returns `alt` only for null; where implemented, `ScanString` also reads `NULL`, `null`, and `nil` as null. |
+| `language.Code`                                    | No nullable variant; `""` (`language.Null`) represents SQL `NULL`. |
+| `email.AddressList`, `email.NullableAddressList`   | The list string is trimmed without parsing or lowercasing addresses, and `Value` does not reject an invalid list (unsafe control/bidi/invalid-UTF-8 runes are normalized or stripped on `AddressList` writes and `NullableAddressList.Value`). Normalize explicitly with `Normalized()`. |
+| `email.AddressSet`, `types.Set[T]`                 | Keys stay as stored, so `{"a@x.com", "A@x.com"}` and padded keys remain distinct. `AddressSet` writes a PostgreSQL `text[]` array in SQL, a sorted JSON array, and a comma-separated list in text/XML (`MarshalText` rejects a key that would not round-trip as one entry). Normalize with `Normalized()` or `NormalizedAddressList()`. |
+| `email` collections (`Scan` / `UnmarshalJSON`)     | Accept a PostgreSQL array, a JSON array, a JSON object (using keys), a JSON string, or a plain address list. |
+| `money.CurrencyAmount`, `money.CurrencyDecimalAmount` | Currency is trimmed and uppercased in `Value` and JSON, and shown as stored in `String()`. |
+| `notnull.TrimmedString`, `nullable.TrimmedString`  | Trimmed on read and in `String()`.                 |
+| `notnull.TrimmedString`, `nullable.TrimmedString`, `account.Number`, `account.NullableNumber`, `email.NullableAddressList` | Implement `UnmarshalText`, so `encoding/json` trims map keys of these types (`" a"` and `"a"` merge into one key). |
 
-A set writes its elements as given because normalizing could merge two of
-them, and the set would come back with fewer elements than it was written
-with. For the same reason the keys of a `map[country.Code]V` are read and
-written as given in JSON. The normalizing types have no `UnmarshalText` for
-that reason: `encoding/json` decodes a map key of a type with `UnmarshalText`
-through it, and in Go 1.26 through its `UnmarshalJSON`. The trimming string
-types and `account.Number` keep `UnmarshalText`, because trimming is what
-they are for and `flag.TextVar` and other text decoders need it, so their
-map keys are trimmed.
+Sets write their elements as given because normalizing could merge distinct
+keys, causing a set to round-trip with fewer elements. For the same reason,
+JSON map keys of normalizing types (`map[country.Code]V`, etc.) are read and
+written as given. Those types deliberately omit `UnmarshalText`, because
+`encoding/json` decodes map keys via `UnmarshalText` when present (otherwise
+decoding string-backed map keys directly without calling `UnmarshalJSON`).
+Trimming types and `account.Number` keep `UnmarshalText` because trimming is
+their core purpose and decoders like `flag.TextVar` expect it.
 
 ## Design decisions
 
@@ -292,9 +317,9 @@ detector on every pull request.
 
 ## Status
 
-No version has been tagged yet. [CHANGELOG.md](CHANGELOG.md) lists every
-change, including the breaking ones, and [TODOS.md](TODOS.md) lists what is
-left before `v1.0.0`.
+Pre-release versions (`v1.0.0-beta.x`) are tagged on the way to `v1.0.0`.
+[CHANGELOG.md](CHANGELOG.md) lists every change, including breaking ones, and
+[TODOS.md](TODOS.md) tracks what remains before `v1.0.0`.
 
 ## License
 

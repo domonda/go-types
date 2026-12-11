@@ -2,7 +2,9 @@
 
 Calendar dates as ISO 8601 strings (`YYYY-MM-DD`) that parse the many ways people write dates: `"25.12.2023"`, `"Dec 25, 2023"`, `"1. Dezember 2016"`, `"2023-12-25T10:00:00Z"`. Use `Date` for required dates, `NullableDate` for optional ones, and `YearMonth` / `YearQuarter` for reporting periods. The types are strings, so they work as map keys, compare cheaply and are readable in logs and SQL.
 
-    import "github.com/domonda/go-types/date"
+```go
+import "github.com/domonda/go-types/date"
+```
 
 ## Types
 
@@ -11,9 +13,9 @@ Calendar dates as ISO 8601 strings (`YYYY-MM-DD`) that parse the many ways peopl
 | `Date`                | A calendar date, canonical form `YYYY-MM-DD`. Empty and the zero dates are not valid. |
 | `NullableDate`        | Like `Date`, but `Null` (`""`) and the zero dates are valid and SQL NULL. |
 | `YearMonth`           | A month, `YYYY-MM`.                                |
-| `NullableYearMonth`   | `YearMonth` where `""`, whitespace and the zero values `0001-01` and `0000-00` are null. |
+| `NullableYearMonth`   | `YearMonth` where `""` and whitespace are null. Zero periods (`0001-01`, `0000-00`) are `IsZero()` and invalid, not null. |
 | `YearQuarter`         | A quarter, `YYYY-Qn` with an upper-case `Q`.       |
-| `NullableYearQuarter` | `YearQuarter` where `""`, whitespace and the zero values `0001-Q1` and `0000-Q0` are null. |
+| `NullableYearQuarter` | `YearQuarter` where `""` and whitespace are null. Zero periods (`0001-Q1`, `0000-Q0`) are `IsZero()` and invalid, not null. |
 | `Format`              | Layout plus nil and zero placeholders, for reflection based formatting. |
 | `Formatter`           | A `time` layout string that formats and parses dates. |
 | `Parser`              | Parses any accepted input to `YYYY-MM-DD`.         |
@@ -51,19 +53,24 @@ Not supported: year-only or year-month strings (`"2014"`, `"2014-04"`), compact 
 
 Rules for numeric dates:
 
-- **Separators decide.** An ambiguous date with dots is day first like in Germany: `"05.06.2024"` is 2024-06-05. Other separators are day first too: `"05-06-2024"` and `"05 06 2024"` are 2024-06-05, and so is a mix like `"05/06.2024"`, with every language hint. Only slashes are written in both orders, month first in the US and day first in Britain, so only for them the hint decides. Without a hint they are month first like in the US: `"05/06/2024"` and `"05/06/24"` are 2024-05-06. SQL `Scan` and `ScanString` with validate have no hint and read this way. JSON, XML and `ScanString` without validate only trim.
-- **Language hint for slashes.** The first `lang` argument is a hint, normalized with `language.Code.Normalized`, so `language.EN`, `"EN"`, `" en"`, `"en-US"` and `"eng"` all mean English. A hint that can't be normalized, like `"english"`, is ignored like no hint. For a date with slashes English reads month first, every other language day first, so `"05/06/2024"` with `language.DE` is 2024-06-05. `"en-GB"` is English too and reads slashes month first. The hint doesn't change other separators: `"05.06.2024"` with `language.EN` is 2024-06-05.
-- **Only ambiguous dates.** The separators and the hint apply only when both numbers are 1 to 12. `"15.06.2024"`, `"15/06/2024"` and `"06/15/2024"` all give 2024-06-15 with any hint.
-- **Ordinal suffix.** A suffix like `"1st"` marks the day for ambiguous dates and wins over the hint and the separators: `"02 1st 2003"` and `"1st 02 2003"` are 2003-02-01, also with `language.EN`, and `"3rd/04/2024"` is 2024-04-03. A number with a suffix is never the month, so `"13 1st 2024"` is an error.
-- **Two-digit years.** 00 to 44 become 2000 to 2044, 45 to 99 become 1945 to 1999. A single digit is never the year, so `"12.12.5"` is an error, and the year 0 is an error in every order, like `"0000 25 may"`.
-- **Date-times.** A `T` after the date is only cut off with the time if a digit follows, so `"2023-12-25T10:00:00Z"` is 2023-12-25 and `"2023-12-25TOTAL"` is an error.
+| Separator | No hint | `language.EN` (`"en-US"`, `"en-GB"`, `"eng"`) | Any other valid hint (e.g. `language.DE`) |
+|---|---|---|---|
+| Dots (`.`), dashes (`-`), spaces (` `), or mixed | Day-first (`05.06.2024` → `2024-06-05`) | Day-first (`05.06.2024` → `2024-06-05`) | Day-first (`05.06.2024` → `2024-06-05`) |
+| Slashes (`/`) | Month-first (`05/06/2024` → `2024-05-06`) | Month-first (`05/06/2024` → `2024-05-06`) | Day-first (`05/06/2024` → `2024-06-05`) |
+
+- **Hint resolution:** Only the first `lang` argument is used, normalized via `language.Code.Normalized`. Unrecognized hints (such as `"english"`) are ignored like no hint. Because `"en-GB"` normalizes to `language.EN`, pass a day-first language like `language.DE` for British slash dates.
+- **Formats without a hint:** SQL `Scan`, `Value`, and `ScanString(s, true)` have no language hint, so they follow the "No hint" column above. JSON, XML, and `ScanString(s, false)` only trim surrounding whitespace and convert zero dates to `""` / `Null`.
+- **Unambiguous dates:** Separators and language hints apply only when both numbers are in `1..12`. `"15.06.2024"`, `"15/06/2024"`, and `"06/15/2024"` all produce `2024-06-15` regardless of hint.
+- **Ordinal suffixes:** A suffix like `"1st"` marks the day for ambiguous dates and overrides separators and hints (`"02 1st 2003"` and `"1st 02 2003"` both give `2003-02-01` even with `language.EN`; `"3rd/04/2024"` gives `2024-04-03`). A number with an ordinal suffix is never read as the month (`"13 1st 2024"` is an error).
+- **Two-digit years:** `00`–`44` map to `2000`–`2044`; `45`–`99` map to `1945`–`1999`. A single-digit year (`"12.12.5"`) or year `0` (`"0000 25 may"`) is always an error.
+- **Date-times:** A `T` after the date is stripped with the time only if followed by a digit, so `"2023-12-25T10:00:00Z"` becomes `2023-12-25` while `"2023-12-25TOTAL"` is an error.
 
 ### Functions
 
 | Function                                     | Description                                        |
 |----------------------------------------------|----------------------------------------------------|
-| `Normalize(str, lang...)`                    | Parses `str` and returns the `YYYY-MM-DD` form, or an error. |
-| `Must(str)`                                  | `Normalize` without hint; panics on error.         |
+| `Normalize[S ~string](str S, lang ...language.Code) (Date, error)` | Parses `str` and returns the `YYYY-MM-DD` form, or an error. |
+| `Must[S ~string](str S) Date`                | `Normalize` without hint; panics on error.         |
 | `StringIsDate(str, lang...)`                 | Reports whether `Normalize` accepts `str`.         |
 | `Of(year, month, day)`                       | Date from parts. Out of range values roll over: October 32 is November 1. |
 | `OfTime(t)`                                  | Date part of `t` in `t`'s location; `""` for the zero `time.Time`. |
@@ -86,7 +93,7 @@ Rules for numeric dates:
 | `NormalizedOrNull(lang...)`        | Normalized form as `NullableDate`, or `Null`.      |
 | `IsZero()`                         | True for an empty or whitespace only date and the zero dates `"0000-00-00"` and `"0001-01-01"` in any spelling. |
 | `Nullable()`                       | Converts to `NullableDate`; zero dates become `Null`. |
-| `ScanString(source, validate)`     | Without `validate` trims surrounding whitespace, including a zero date. With `validate` assigns the normalized `source` or returns the error of `Normalized`, also for a blank or zero `source`. |
+| `ScanString(source, validate)`     | Without `validate` trims surrounding whitespace and stores a zero date as `""`. With `validate` assigns the normalized `source` or returns the error of `Normalized`, also for a blank or zero `source`. |
 | `ScanStringWithLang(source, lang)` | Assigns the normalized `source` using the hint `lang`, `""` for a zero date. Returns `wasNormalized` (source was already `YYYY-MM-DD`), `monthMustBeFirst` (only month first is valid, like `"12/25/2023"`) and an error. Unchanged on error. |
 
 `monthMustBeFirst` lets you detect the date order of a whole document from one unambiguous date, then pass `language.EN` for the rest instead of a day first document language, so that its ambiguous dates with slashes are read month first. Dates with dots, dashes or spaces stay day first with every hint. It is false for an ambiguous date like `"05/06/2024"`, also when that is read month first because of its slashes.
@@ -153,8 +160,8 @@ const Null NullableDate = ""
 
 | Function                          | Description                                        |
 |-----------------------------------|----------------------------------------------------|
-| `NormalizeNullable(str, lang...)` | Like `Normalize`; `Null` without error for `""` and zero dates. |
-| `MustNullable(str)`               | `NormalizeNullable` without hint; panics on error. |
+| `NormalizeNullable[S ~string](str S, lang ...language.Code) (NullableDate, error)` | Like `Normalize`; `Null` without error for `""` and zero dates. |
+| `MustNullable[S ~string](str S) NullableDate` | `NormalizeNullable` without hint; panics on error. |
 | `OfTimePtr(t)`                    | See `Date` functions.                              |
 
 | Method                                             | Description                                        |
@@ -186,7 +193,7 @@ These methods mirror `Date` and add null rules:
 | `Compare`, `NormalizedEqual`, `After`, `Before`, `EqualOrAfter`, `EqualOrBefore` | Null is before every valid non-null date. An invalid date is neither before nor after any date, also not `Null`, but `Compare` sorts it like `Null`. |
 | `AfterTime(t)`                                     | False for null and invalid dates. True for a valid non-null date if `t` is zero. |
 | `BeforeTime(t)`                                    | For null: true unless `t` is zero. False for an invalid date. |
-| `Sub(other)`                                       | 0 if either is null.                               |
+| `Sub(other)`                                       | 0 if either is null or `other == n`.               |
 | `IsToday`, `IsTodayInUTC`, `AfterToday`, `AfterTodayInUTC` | False for null.                                    |
 | `BeforeToday`, `BeforeTodayInUTC`                  | True for null.                                     |
 
@@ -229,15 +236,15 @@ const YearMonthNull NullableYearMonth = ""
 | `Year()`, `Month()`                  | The parts, 0 if invalid.                           |
 | `Date(day)`                          | `"YYYY-MM-DD"` for `day`, without validation (`Date(30)` of February is invalid). |
 | `DateRange()`                        | First and last day of the month; `""`, `""` if invalid. |
-| `Format(layout)`                     | `""` if empty; `YearMonthLayout` returns the normalized value, an invalid one as is; other layouts format the 1st of the month. |
+| `Format(layout)`                     | `""` if zero (`IsZero()`) or `layout` is empty; `YearMonthLayout` returns the normalized value (or an invalid one as is); other layouts format the 1st of the month. |
 | `AddYears(n)`, `AddMonths(n)`        | Arithmetic; months roll over into years. Invalid values are returned unchanged. A result outside the years 1 to 9999, like `"10000-01"`, is invalid. |
 | `ContainsTime(t)`, `ContainsDate(d)` | True if `t` or `d` falls in the month (local time zone midnights). |
-| `Compare(other)`                     | Compares the normalized values, invalid ones as stored. |
+| `Compare(other)`                     | Compares normalized values; zero periods compare as `""` on `YearMonth` (as stored on `NullableYearMonth`), other invalid values as stored. |
 | `Nullable()`                         | Plain conversion to `NullableYearMonth`.           |
 
-`YearMonth` trims on every path, including SQL, and keeps a zero period such as `"0001-01"`. See [Serialization](#serialization).
+Implements: `fmt.Stringer`, `database/sql.Scanner`, `database/sql/driver.Valuer`, `json.Marshaler`, `json.Unmarshaler`, `encoding.TextMarshaler`, `encoding/xml.Unmarshaler`, `encoding/xml.UnmarshalerAttr`, `encoding/xml.MarshalerAttr`, `strfmt.Scannable`, `types.NormalizableValidator[YearMonth]`, and `JSONSchema()`. `YearMonth` trims on every path (including SQL) and keeps a zero period such as `"0001-01"`. See [Serialization](#serialization).
 
-`NullableYearMonth` has the same methods (null returns 0, `""`, `false` or null; `Normalized` returns `YearMonthNull` for null) plus `IsNull()` (the same as `IsZero()`, like for `NullableDate`), `IsNotNull()`, `ValidAndNotNull()`, `Get()` (panics if null), `GetOr(defaultYearMonth)`, `Set(ym)`, `SetNull()` and `StringOr(nullString)`. Its `Date` and `DateRange` return `NullableDate`. Implements `nullable.NullSetable[YearMonth]` and `types.NormalizableValidator`. Reading and writing trim and keep `"0001-01"`; only a blank value is SQL NULL or JSON `null`.
+`NullableYearMonth` has the same methods (null returns 0, `""`, `false`, or null; `Normalized` returns `YearMonthNull` for null) plus `IsNull()` (true only for `""` or whitespace—NOT `"0001-01"` or `"0000-00"`, which are `IsZero()` and invalid), `IsNotNull()`, `ValidAndNotNull()`, `Get()` (panics if null), `GetOr(defaultYearMonth)`, `Set(ym)`, `SetNull()`, and `StringOr(nullString)`. Its `Date` and `DateRange` return `NullableDate`. It implements the same serialization interfaces as `YearMonth` plus `nullable.NullSetable[YearMonth]` and `types.NormalizableValidator[NullableYearMonth]`. Reading and writing trim and keep `"0001-01"`; only a blank value is SQL `NULL` or JSON `null`.
 
 ## YearQuarter and NullableYearQuarter
 
@@ -264,12 +271,12 @@ const YearQuarterNull NullableYearQuarter = ""
 | `DateRange()`                                      | First and last day of the quarter; `""`, `""` if invalid. |
 | `AddYears(n)`, `AddQuarters(n)`                    | Arithmetic; quarters roll over into years. Invalid values are returned unchanged. A result outside the years 1 to 9999, like `"10000-Q1"`, is invalid. |
 | `ContainsTime(t)`, `ContainsDate(d)`, `ContainsYearMonth(ym)` | True if the value falls in the quarter.            |
-| `Compare(other)`                                   | Compares the normalized values, invalid ones as stored. |
+| `Compare(other)`                                   | Compares normalized values; zero periods compare as `""` on `YearQuarter` (as stored on `NullableYearQuarter`), other invalid values as stored. |
 | `Nullable()`                                       | Plain conversion to `NullableYearQuarter`.         |
 
-`YearQuarter` trims and uppercases on every path, including SQL, and keeps a zero period such as `"0001-Q1"`. See [Serialization](#serialization).
+Implements: `fmt.Stringer`, `database/sql.Scanner`, `database/sql/driver.Valuer`, `json.Marshaler`, `json.Unmarshaler`, `encoding.TextMarshaler`, `encoding/xml.Unmarshaler`, `encoding/xml.UnmarshalerAttr`, `encoding/xml.MarshalerAttr`, `strfmt.Scannable`, `types.NormalizableValidator[YearQuarter]`, and `JSONSchema()`. `YearQuarter` trims and uppercases on every path (including SQL) and keeps a zero period such as `"0001-Q1"`. See [Serialization](#serialization).
 
-`NullableYearQuarter` has the same methods plus the same null helpers as `NullableYearMonth`. Its `Date` and `DateRange` return `NullableDate`. Implements `nullable.NullSetable[YearQuarter]` and `types.NormalizableValidator`. Reading and writing trim and uppercase, and keep `"0001-Q1"`; only a blank value is SQL NULL or JSON `null`.
+`NullableYearQuarter` has the same methods plus the same null helpers as `NullableYearMonth` (`IsNull()` is true only for `""` or whitespace—not `"0001-Q1"` or `"0000-Q0"`, which are `IsZero()` and invalid). Its `Date` and `DateRange` return `NullableDate`. It implements the same serialization interfaces as `YearQuarter` plus `nullable.NullSetable[YearQuarter]` and `types.NormalizableValidator[NullableYearQuarter]`. Reading and writing trim and uppercase, and keep `"0001-Q1"`; only a blank value is SQL `NULL` or JSON `null`.
 
 ## Format, Formatter and Parser
 
@@ -284,7 +291,7 @@ These plug dates into the [`strfmt`](../strfmt/README.md) package, which calls `
 | `(*Format).Format(d)`                        | `d.Format(f.Layout)`.                              |
 | `(*Format).Parse(str, langHints...)`         | `Normalize`, then formats with `Layout`. Pointer receiver: only `*Format` implements `strfmt.Parser`. |
 | `(*Format).AssignString(dest, source)`       | Parses `source` (with `Normalize` if `Layout` is empty, else `time.Parse(Layout)`) and assigns it to the addressable `dest` of type `Date`, `NullableDate`, `time.Time`, `*time.Time` or `nullable.Time`. Whitespace-only `source` assigns the empty value. A parsed zero time is an error. |
-| `(*Format).FormatString(val)`                | `NilString` for an invalid `reflect.Value` or a nil pointer, `ZeroString` for zero values with `Format`/`IsZero` methods (`Date`, `NullableDate`, `time.Time`), else `Format(Layout)`, which returns an invalid date like `"bad"` unchanged. Other types are an error. |
+| `(*Format).FormatString(val)`                | `NilString` for an invalid `reflect.Value` or nil pointer/chan/func/interface/map/slice, `ZeroString` for zero values with `Format`/`IsZero` methods (`Date`, `NullableDate`, `YearMonth`, `NullableYearMonth`, `time.Time`), else `Format(Layout)` (returning an invalid date like `"bad"` unchanged). Other types error. |
 
 `Parser` and `Formatter` implement `strfmt.Parser` as values, `Format` only as `*Format`. None of them implements `strfmt.Formatter`.
 
@@ -307,7 +314,7 @@ These plug dates into the [`strfmt`](../strfmt/README.md) package, which calls `
 
 ## Serialization
 
-`Date` and `NullableDate` fully normalize on SQL `Scan` and `Value`, with the zero dates as blank. A `time.Time` is stored with `OfTime`. JSON and XML only trim. `YearMonth` only trims on every path, and `YearQuarter` also uppercases. Their zero values are kept. `fmt` prints the stored text.
+`Date` and `NullableDate` fully normalize on SQL `Scan` and `Value`, and convert zero dates (`"0001-01-01"`, `"0000-00-00"`, `"01.01.0001"`, etc.) to blank (`""` / `Null`) across SQL, JSON, XML, `MarshalText`, and `ScanString(s, false)` (plus `NullableDate.ScanString(s, true)`); `Date.ScanString(s, true)` rejects zero dates with an error. Non-zero dates in JSON, XML, and `MarshalText` are only trimmed. `YearMonth` trims on every path and `YearQuarter` trims and uppercases on every path; both keep zero periods (`"0001-01"`, `"0001-Q1"`) as text. `fmt` prints the stored text.
 
 | Value                                              | SQL `Value()`                              | JSON (`json.Marshal`)         | `MarshalText`, XML | `fmt`          |
 |----------------------------------------------------|--------------------------------------------|-------------------------------|--------------------|----------------|
@@ -325,22 +332,21 @@ These plug dates into the [`strfmt`](../strfmt/README.md) package, which calls `
 | `YearMonth("")`, `YearQuarter("  ")`               | `NULL`                                     | `""`                          | `""`               | as stored      |
 | `YearMonth("2023-13")` (invalid)                   | `"2023-13"`                                | `"2023-13"`                   | `2023-13`          | `2023-13`      |
 | `NullableYearMonth("")`, `NullableYearQuarter("  ")` | `NULL`                                   | `null`                        | `""`               | as stored      |
-| `NullableYearMonth("0001-01")`                     | `"0001-01"`                                | `"0001-01"`                   | `0001-01`          | `0001-01`      |
+| `NullableYearMonth("0001-01")`, `NullableYearQuarter("0001-q1")` | `"0001-01"`, `"0001-Q1"` | `"0001-01"`, `"0001-Q1"` | `0001-01`, `0001-Q1` | as stored |
 
-Reading values:
+Reading values (`Date` and `NullableDate`):
 
 | Input                                              | `Date`                                             | `NullableDate`                       |
 |----------------------------------------------------|----------------------------------------------------|--------------------------------------|
 | `Scan(nil)`                                        | `""`                                               | `Null`                               |
 | SQL `Scan` of a string or `[]byte`                 | normalized if valid, `""` if blank or a zero date, else as is, without error | same, `Null` if blank or a zero date |
-| JSON string, XML element or attribute              | trimmed, including a zero date                     | trimmed, `Null` only if blank        |
+| JSON string, XML element or attribute              | trimmed, `""` if blank or a zero date              | trimmed, `Null` if blank or a zero date |
 | `Scan(time.Time)`                                  | `OfTime`, `""` if the time is zero                 | its date, `Null` if the time is zero |
-| `Scan(time.Time)` into a `YearMonth`, `YearQuarter` | `YearMonthOfTime` or `YearQuarterOfTime`, `""` if zero | same, null if the time is zero |
 | `Scan` of other types                              | error                                              | error                                |
 | JSON `null`                                        | field left unchanged                               | `Null`                               |
 | other JSON values                                  | error                                              | error                                |
 
-An invalid date is read without error, so one bad row doesn't fail a whole query, and kept for `Validate` to report. `YearMonth` and `YearQuarter` trim (and a quarter uppercases) on SQL as well as JSON and XML, and they keep a zero period.
+Reading values (`YearMonth`, `YearQuarter`, and their nullable variants): SQL `Scan`, JSON strings, and XML elements/attributes trim (and uppercase for `YearQuarter` / `NullableYearQuarter`), keep zero periods like `"0001-01"` or `"0001-Q1"` as text, and convert `Scan(time.Time)` via `YearMonthOfTime` / `YearQuarterOfTime` (blank/null for the zero `time.Time`). An invalid date or period is read without error so one bad row does not abort a query, and kept for `Validate` to report.
 
 ## Gotchas
 
@@ -450,6 +456,7 @@ type Invoice struct {
 }
 
 func main() {
+	// JSON only trims non-zero dates; SQL Value() normalizes to YYYY-MM-DD
 	b, _ := json.Marshal(Invoice{Issued: "2024-03-01", Paid: "15.3.2024"})
 	fmt.Println(string(b))
 
@@ -464,7 +471,7 @@ func main() {
 	}
 
 	// Output:
-	// {"issued":"2024-03-01","paid":"2024-03-15"}
+	// {"issued":"2024-03-01","paid":"15.3.2024"}
 	// <nil>
 	// 2024-03-01
 	// 25.12.2023

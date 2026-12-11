@@ -21,8 +21,8 @@ import (
 	"github.com/domonda/go-types/internal"
 )
 
-// The nil UUID is special form of UUID that is specified to have all
-// 128 bits set to zero: "00000000-0000-0000-0000-000000000000"
+// IDNil is the nil UUID, a special form of UUID that has all
+// 128 bits set to zero: "00000000-0000-0000-0000-000000000000".
 var IDNil ID
 
 // ID is a UUID representation compliant with the specification
@@ -190,13 +190,14 @@ func (d *v7Series) nextID() ID {
 // Binary format (16 bytes):
 //   - Raw 16-byte UUID representation
 //
-// String formats (after removing optional surrounding quotes "" or braces {}):
-//   - 22 bytes: Base64 URL encoding without padding (e.g., "abcdefghijklmnopqrstuv")
-//   - 32 bytes: Hex encoding without dashes (e.g., "6ba7b8109dad11d180b400c04fd430c8")
-//   - 36 bytes: Standard dashed format (e.g., "6ba7b810-9dad-11d1-80b4-00c04fd430c8")
-//   - URN format: "urn:uuid:" prefix followed by 36-byte dashed format
+// String formats:
+//   - URN format: "urn:uuid:" prefix followed by 36-byte dashed format (without surrounding quotes or braces)
+//   - After removing optional surrounding quotes "" or braces {}:
+//     - 22 bytes: Base64 URL encoding without padding (e.g., "abcdefghijklmnopqrstuv")
+//     - 32 bytes: Hex encoding without dashes (e.g., "6ba7b8109dad11d180b400c04fd430c8")
+//     - 36 bytes: Standard dashed format (e.g., "6ba7b810-9dad-11d1-80b4-00c04fd430c8")
 //
-// The function automatically strips surrounding double quotes or braces before parsing.
+// The function strips surrounding double quotes or braces for non-URN inputs.
 func IDFromBytes(b []byte) (ID, error) {
 	if len(b) < 16 {
 		return IDNil, fmt.Errorf("invalid UUID length %d: %q", len(b), b)
@@ -267,12 +268,11 @@ func IDFromBytesOrNil(s []byte) ID {
 }
 
 // IDFromString parses a string as UUID supporting multiple formats:
-//
-// After removing optional surrounding quotes "" or braces {}:
-//   - 22 characters: Base64 URL encoding without padding (e.g., "abcdefghijklmnopqrstuv")
-//   - 32 characters: Hex encoding without dashes (e.g., "6ba7b8109dad11d180b400c04fd430c8")
-//   - 36 characters: Standard dashed format (e.g., "6ba7b810-9dad-11d1-80b4-00c04fd430c8")
-//   - URN format: "urn:uuid:" prefix followed by 36-character dashed format
+//   - URN format: "urn:uuid:" prefix followed by 36-character dashed format (without surrounding quotes or braces)
+//   - After removing optional surrounding quotes "" or braces {}:
+//     - 22 characters: Base64 URL encoding without padding (e.g., "abcdefghijklmnopqrstuv")
+//     - 32 characters: Hex encoding without dashes (e.g., "6ba7b8109dad11d180b400c04fd430c8")
+//     - 36 characters: Standard dashed format (e.g., "6ba7b810-9dad-11d1-80b4-00c04fd430c8")
 //
 // Examples of valid inputs:
 //   - "6ba7b8109dad11d180b400c04fd430c8" (hex without dashes)
@@ -281,8 +281,6 @@ func IDFromBytesOrNil(s []byte) ID {
 //   - "\"6ba7b810-9dad-11d1-80b4-00c04fd430c8\"" (quoted dashed)
 //   - "urn:uuid:6ba7b810-9dad-11d1-80b4-00c04fd430c8" (URN format)
 //   - "a3fW6RxSR_amqRvJxqIi2g" (base64 URL encoding)
-//
-// The function automatically strips surrounding double quotes or braces before parsing.
 func IDFromString[S ~string](str S) (ID, error) {
 	// Check string length upfront because IDFromBytes parses
 	// 16 bytes as binary representation, which is not valid for strings.
@@ -629,11 +627,12 @@ func (id *ID) MarshalXMLAttr(name xml.Name) (xml.Attr, error) {
 // The raw 16-byte binary format of IDFromBytes is not text
 // and returns an error, use UnmarshalBinary for it.
 //
-// String formats (after removing optional surrounding quotes "" or braces {}):
-//   - 22 bytes: Base64 URL encoding without padding (e.g., "abcdefghijklmnopqrstuv")
-//   - 32 bytes: Hex encoding without dashes (e.g., "6ba7b8109dad11d180b400c04fd430c8")
-//   - 36 bytes: Standard dashed format (e.g., "6ba7b810-9dad-11d1-80b4-00c04fd430c8")
-//   - URN format: "urn:uuid:" prefix followed by 36-byte dashed format
+// String formats:
+//   - URN format: "urn:uuid:" prefix followed by 36-byte dashed format (without surrounding quotes or braces)
+//   - After removing optional surrounding quotes "" or braces {}:
+//     - 22 bytes: Base64 URL encoding without padding (e.g., "abcdefghijklmnopqrstuv")
+//     - 32 bytes: Hex encoding without dashes (e.g., "6ba7b8109dad11d180b400c04fd430c8")
+//     - 36 bytes: Standard dashed format (e.g., "6ba7b810-9dad-11d1-80b4-00c04fd430c8")
 //
 // Examples of valid inputs:
 //   - `6ba7b8109dad11d180b400c04fd430c8` (hex without dashes)

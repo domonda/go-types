@@ -20,7 +20,9 @@
 //
 // [ID.Valid] and [ID.Validate] accept any spelling that normalizes;
 // use [ID.ValidAndNormalized] or [ID.ValidateIsNormalized] to require
-// the canonical form.
+// the canonical form. SQL, JSON, XML, and MarshalText trim surrounding
+// whitespace and uppercase letters without stripping spaces or punctuation
+// and without rejecting invalid values; fmt prints the stored ID.
 //
 // See the README.md of this package for the full API,
 // the supported formats and the serialization rules.

@@ -16,7 +16,7 @@ or directly:
 go run ./language/gen-lang-maps
 ```
 
-`go generate` finds the `//go:generate go run .` directive in `main.go`. The command needs network access to `iso639-3.sil.org`. It writes its output next to its own source file, found through `runtime.Caller`, so the working directory does not matter. Run it from source as shown; a binary built with `-trimpath` has no usable source path.
+`go generate` finds the `//go:generate go run .` directive in `main.go`. The command needs network access to `iso639-3.sil.org`. It writes its output into the parent `language/` directory (located via `runtime.Caller`), so the working directory does not matter. Run it from source as shown; a binary built with `-trimpath` has no usable source path.
 
 After a run, check the diff and run the tests:
 

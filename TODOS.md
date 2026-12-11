@@ -8,8 +8,8 @@ Changing any of these after `v1.0.0` would break callers, so each needs a
 decision first. They are inconsistencies between packages, not bugs in one
 package: every listed behaviour is documented in the package READMEs.
 
-- [ ] **Tag `v1.0.0`.** No git tags exist yet. `VERSION` holds the first
-      pre-release, `v1.0.0-beta.1`, to tag before the final release.
+- [ ] **Tag `v1.0.0`.** Pre-releases (`v1.0.0-beta.1` through the current
+      `VERSION`) are tagged; tag `v1.0.0` once the blockers below are resolved.
 - [ ] **One rule for empty input to a nullable type.**
       `Scan("")` returns an error for `nullable.NonEmptyString` but null for
       `nullable.TrimmedString`, `email.NullableAddress`,
@@ -271,9 +271,10 @@ time.
       - `email`: Python's lenient `getaddresses` reads a garbled duplicate of
         the same mailbox, like `<_x@x.de ""<_x@X.DE >`, as an extra entry.
         Same mailbox, so not a spoofing path, but `Validate` could refuse it.
-      - `email`: `AddressList.MarshalText`, `MarshalJSON` and those of
-        `NullableAddressList` write the stored text untrimmed, so a CR/LF at
-        the edges that `Validate` skips reaches the output.
+      - `email`: `NullableAddressList.MarshalText` and `MarshalJSON` only call
+        `strutil.TrimSpace` (so edge whitespace/CR/LF is trimmed, but unlike
+        `AddressList` and `NullableAddressList.Value`, they do not pass through
+        `writableList` to normalize or strip internal unsafe runes).
       - `email`: the "unexpected remaining characters" error of
         `ParseAddress` embeds the whole input twice instead of a truncated
         part, so a 1 MB element gives a 2 MB error.
@@ -282,9 +283,10 @@ time.
         embedded pointer or interface is skipped.
       - `date`: `YearMonth.AddMonths` and the `AddYears` methods add the
         whole count in one sum, which wraps the year for counts near
-        `math.MaxInt`; the result is invalid and `Value` refuses it.
-        `"0001-Q2".AddQuarters(-1)` and `"0001-02".AddMonths(-1)` give the
-        zero value, which `Value` writes as NULL instead of an error.
+        `math.MaxInt` into an invalid period. `"0001-Q2".AddQuarters(-1)` and
+        `"0001-02".AddMonths(-1)` produce the zero period (`"0001-Q1"`,
+        `"0001-01"`), which is invalid (though `Value` writes it as text rather
+        than returning an error).
       - `strfmt.Format` panics for a float when `FormatConfig.Float` has a
         zero `DecimalSep`; `float.FormatDef.Format` already reads it as `.`.
       - `strfmt`: a `Precision` of -1 writes a whole KWD 1234 as
@@ -364,6 +366,9 @@ time.
       `PeriodRange` accepts, `Valid` is lenient like for the other types,
       the zero values are blank, and SQL, JSON, XML and `strfmt` read and
       write them like `Date`, with null as SQL NULL and JSON `null`.
+      *(Note: in `v1.0.0-beta.2`, SQL/JSON/XML were changed to trim /
+      trim-uppercase and preserve `"0001-01"` / `"0001-Q1"` as text rather than
+      blank.)*
 - [x] **Quadratic `email` address parsing.** `ParseAddressList` keeps
       the errors short and stops after 100 of them, so an invalid list of
       10,000 entries takes milliseconds instead of seconds and hundreds of
@@ -376,6 +381,9 @@ time.
       their currency normalized. Normalized email addresses keep non-ASCII
       names as UTF-8, only `BuildRawMessage` encodes them with RFC 2047.
       **Completed:** 2026-10-13
+      *(Note: in `v1.0.0-beta.2`, `Value` and `MarshalJSON` were subsequently
+      changed to trim / trim-uppercase instead of normalizing, except
+      `date.Date` and `date.NullableDate` on SQL.)*
 - [x] **`strfmt` and other `nullable.Type[T]`.** A non-null
       `nullable.Type[T]` without a registered formatter, like
       `money.NullableRate`, is formatted like its `T` instead of with

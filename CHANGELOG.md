@@ -7,6 +7,16 @@ Releases are numbered like the `VERSION` file and the git tags, without the
 `v` prefix; the entry from before the first version is dated.
 See [TODOS.md](./TODOS.md) for what still blocks a `v1.0.0` cut.
 
+## [1.0.0-beta.5] - 2026-12-11
+
+### Changed
+
+- **Documentation clarity across the module**: Reorganized the root README, `doc.go`, all guides in `docs/`, and every package README into concise reference tables and scannable serialization rules, with all 82 runnable Go examples verified against current behavior.
+
+### Fixed
+
+- **Documentation inaccuracies**: Corrected factual discrepancies between Go doc comments, package READMEs, and the implementation across `account`, `bank`, `charset`, `country`, `date`, `email`, `float`, `language`, `money`, `notnull`, `nullable`, `queue`, `uu`, `vat`, and root `types` (including zero-date `ScanString` validation rules, `email` unsafe-rune safeguards, `money` currency unit qualifiers, `uu` URN/format parsing, and generic type constraints).
+
 ## [1.0.0-beta.4] - 2026-12-11
 
 ### Fixed

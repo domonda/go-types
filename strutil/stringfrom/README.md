@@ -2,7 +2,7 @@
 
 Convert pointers and other values to strings for display, with a chosen text for nil. Use it to render optional fields in templates, CSV files or log messages without writing a nil check for every field.
 
-```
+```go
 import "github.com/domonda/go-types/strutil/stringfrom"
 ```
 
@@ -26,7 +26,7 @@ Every `*Ptr` function takes a pointer and optional `strForNil ...string` argumen
 | Function                                           | Description                                        |
 |----------------------------------------------------|----------------------------------------------------|
 | `Bool(boolVal bool, trueString, falseString string) string` | `trueString` if `boolVal` is true, else `falseString`. |
-| `Interface(i any) string`                          | Converts `i`, or the value `i` points to: a value with a `Format`, `Error` or `String` method, also one with a pointer receiver, with that method, a value of string kind as is, any other value with `fmt.Sprint`. A non-pointer value gives the same string as a pointer to it. Returns `""` for nil, a nil pointer, and a nil map, slice, func, channel or interface value. |
+| `Interface(i any) string`                          | Converts `i`, or the value `i` points to: a value with a `Format`, `Error`, or `String` method (including pointer receivers) with that method, a value of string kind as is, or any other value with `fmt.Sprint`. A non-pointer value gives the same string as a pointer to it. Returns `""` for nil, a nil pointer (including a pointer to a nil pointer), and a nil map, slice, func, channel, interface, or `unsafe.Pointer` value. |
 
 None of the functions panics for nil input.
 

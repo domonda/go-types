@@ -219,8 +219,7 @@ func isPlaceholderList(list string) bool {
 }
 
 // hasUnsafeRune reports whether text has a rune that the address
-// collections refuse in Validate and in the methods that write their text
-// as stored, because the address parser ignores it while a message header
+// collections refuse in Validate and that write helpers normalize or strip, because the address parser ignores it while a message header
 // or a database written from the stored text would not: a control
 // character other than the tab, like a line break that injects a header
 // or a NUL that PostgreSQL rejects, a bidi embedding, override or isolate
@@ -464,10 +463,11 @@ type addressCollection struct {
 //   - "", whitespace only, "null": null
 //   - "[" and valid JSON: a JSON array of strings. A list trims each
 //     element and skips an empty one. A set keeps the elements as stored.
-//   - "{" and valid JSON: a JSON object, keys kept exactly in sorted order
+//   - "{" and valid JSON: a JSON object with keys in sorted order; a list
+//     trims each key and skips empty ones, while a set keeps keys as stored.
 //   - "{...}" otherwise: a PostgreSQL array literal. AddressList trims
 //     the elements and skips empty ones. AddressSet keeps them as stored,
-//     including their spaces, and skips only empty elements.
+//     including their spaces and empty elements such as {""}.
 //   - '"' and valid JSON: a JSON string, its content as address list
 //   - anything else: an address list, the text kept as given
 //

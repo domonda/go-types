@@ -214,7 +214,7 @@ func main() {
 	fmt.Println(inv.VendorVATID, inv.IBAN, inv.InvoiceDate, inv.DueDate.IsNull(), inv.Total, inv.Currency)
 	fmt.Println("errors:", len(types.DeepValidate(inv)))
 
-	// JSON decoding stores the strings as they are, without any check
+	// JSON decoding only trims (and uppercases IDs/currencies) without validating
 	var received Invoice
 	err = json.Unmarshal([]byte(`{
 		"vendorVatId": "ATU10223006",
@@ -240,7 +240,7 @@ func main() {
 
 `DeepValidate` calls the `Validate` or `Valid` method of every exported field it can reach, also in nested structs, slices and maps, and prefixes each error with the path to the field. It returns a slice of errors. Pass it to `errors.Join` if you need a single error.
 
-The validation methods normalize before they check, so `DeepValidate` accepts `atu 1022 3006` as a valid VAT ID. It tells you whether a value is valid, not whether it is in canonical form. That's why `parseInvoice` stores the normalized values. Reading does not do that, except `date.Date` on SQL. JSON and XML only trim, or trim and uppercase. Call `Normalized()` when the canonical form is what you store.
+The validation methods normalize before they check, so `DeepValidate` accepts `atu 1022 3006` as a valid VAT ID. Validation tells you whether a value is valid, not whether it is already in canonical form. That is why `parseInvoice` stores normalized values explicitly: except for `date.Date` and `date.NullableDate` on SQL, reading from SQL, JSON, or XML only trims whitespace (and uppercases uppercase-only types, plus clears zero dates on `date.Date`/`date.NullableDate`). Call `Normalized()` whenever you want to store the canonical form.
 
 ## Step 6: Write the invoice as JSON
 
@@ -314,7 +314,7 @@ Three things to notice:
 
 - `dueDate` is `null`, because `date.NullableDate` writes `null` for `date.Null`. A plain `date.Date` would write `""`.
 - `total` is the JSON number `1234.50` with both decimals. A `money.Amount` (a `float64`) would write `1234.5`.
-- The identifier types trim, and uppercase where that is how they are written, like their `Value` method. `money.Currency("eur")` is written as `"EUR"`. A symbol such as `"€"` stays `"€"`. An invalid value is written after that prettification. `date.Date` JSON only trims. Call `Normalized()` for the canonical form.
+- Like `Value`, JSON marshaling trims identifier types and uppercases types written in uppercase (`vat.ID`, `bank.IBAN`, `money.Currency`). For example, `money.Currency("eur")` marshals as `"EUR"`, while a symbol such as `"€"` stays `"€"`. Invalid values are written back after this cleanup, and `date.Date` / `date.NullableDate` trim whitespace and convert zero dates (`0001-01-01`, `0000-00-00`, etc.) to `""` / `null`. Call `Normalized()` when you need the canonical form.
 
 ## Step 7: See what goes to SQL
 
@@ -400,7 +400,7 @@ CREATE TABLE invoice (
 
 - The null due date is sent as SQL `NULL`.
 - The total is sent as the decimal string `"1234.50"`, so a `numeric` column stores it exactly. A `float64` would be rounded to binary.
-- `Value` trims and uppercases. `bank.IBAN("AT61 1904 3002 3457 3201")` is sent with its spaces, and `money.Currency("€")` is sent as `"€"`. An invalid value is written that way. `date.Date.Value` still writes `YYYY-MM-DD` and returns an error when the date cannot be normalized.
+- `Value` trims and uppercases `vat.ID`, `bank.IBAN`, and `money.Currency`: `bank.IBAN("AT61 1904 3002 3457 3201")` keeps its spaces, `money.Currency("€")` stays `"€"`, and invalid values are written back after this cleanup rather than rejected. By contrast, `date.Date.Value` and `date.NullableDate.Value` still normalize to `YYYY-MM-DD` and return an error if a non-null date cannot be normalized.
 
 ## Step 8: Split the total into installments
 

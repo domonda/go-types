@@ -96,7 +96,7 @@ type Invoice struct {
 }
 
 // Validate checks only the rules that span several fields.
-// DeepValidate validates the fields itself.
+// DeepValidate validates the fields themselves.
 func (inv Invoice) Validate() error {
 	if inv.Status == "paid" && len(inv.Lines) == 0 {
 		return errors.New("a paid invoice needs at least one line")
@@ -234,7 +234,7 @@ type Invoice struct {
 }
 
 // Validate checks only the rules that span several fields.
-// DeepValidate validates the fields itself.
+// DeepValidate validates the fields themselves.
 func (inv Invoice) Validate() error {
 	if inv.Status == "paid" && len(inv.Lines) == 0 {
 		return errors.New("a paid invoice needs at least one line")
@@ -349,4 +349,4 @@ Compare with `errors.Is(err, ErrSomething)`.
 - [Validation and normalization](explanation-validation-and-normalization.md):
   how `Valid`, `Validate` and `Normalized` relate, and the full traversal rules
   of `DeepValidate`.
-- [Root package reference](../README.md)
+- [Root package reference](reference-types.md)

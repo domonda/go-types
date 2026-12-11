@@ -40,7 +40,7 @@ func NormalizeNullable[S ~string](str S, lang ...language.Code) (NullableDate, e
 	return NullableDate(str).NormalizedLang(getLangHint(lang))
 }
 
-// MustNullable returns str as normalized NullableDate or panics if str is not
+// MustNullable returns str as normalized NullableDate or panics if str is
 // neither a valid Date nor Null ("").
 func MustNullable[S ~string](str S) NullableDate {
 	d, err := NullableDate(str).Normalized()
@@ -147,9 +147,9 @@ func (n NullableDate) Validate() error {
 
 // ScanString implements the strfmt.Scannable interface.
 // The strings "NULL", "null" and "nil" set the NullableDate to null.
-// Without validate it stores source with surrounding whitespace trimmed,
-// including a zero date. With validate it stores the normalized date or
-// returns the error of Normalized.
+// Without validate it stores source with surrounding whitespace trimmed
+// and converts a zero date to Null. With validate it stores the normalized
+// date or returns the error of Normalized.
 func (n *NullableDate) ScanString(source string, validate bool) error {
 	if validate {
 		return internal.ScanStringNormalized(n, source, true, true, NullableDate.Normalized, NullableDate.IsNull)
@@ -633,8 +633,8 @@ func (n *NullableDate) MarshalXMLAttr(name xml.Name) (xml.Attr, error) {
 }
 
 // UnmarshalJSON implements encoding/json.Unmarshaler.
-// A JSON string is stored with surrounding whitespace trimmed, including
-// a zero date, unlike Scan. JSON null sets the NullableDate to null, so
+// A JSON string is stored with surrounding whitespace trimmed, with zero
+// dates converted to Null. JSON null sets the NullableDate to null, so
 // that decoding null into a field that holds a value resets it, and any
 // other JSON value is an error.
 func (n *NullableDate) UnmarshalJSON(data []byte) error {

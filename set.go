@@ -154,9 +154,8 @@ func (set Set[T]) Intersects(other Set[T]) bool {
 // that are not in the other set.
 //
 // Note that this is the asymmetric difference as defined by the Go
-// collections proposal. Up to and including go-types v0 pseudo-versions
-// before 2026-08 this method returned the symmetric difference, which is
-// now [Set.SymmetricDifference].
+// collections proposal. Before the 2026-09-02 release this method
+// returned the symmetric difference, which is now [Set.SymmetricDifference].
 func (set Set[T]) Difference(other Set[T]) Set[T] {
 	return mapset.Difference(set, other)
 }

@@ -31,8 +31,8 @@ The methods follow one pattern, which [Validation and normalization](explanation
 
 - `Normalized()` returns the canonical form or an error.
 - `Valid()` and `Validate()` accept every spelling that normalizes.
-- `Scan`, JSON and XML decoding, and `ScanString` without validate, trim surrounding whitespace. IBAN, BIC, VAT IDs, currency codes and year-quarters are also uppercased. Country and language codes, email addresses and year-months are only trimmed. An invalid value is kept after that, without an error. `date.Date` on SQL is the exception: `Scan` stores the canonical form.
-- `Value()`, `MarshalJSON()` and `MarshalText()` write that same prettification. `Value` writes an invalid value back, except `date.Date.Value`, which returns the error of `Normalized`.
+- `Scan`, JSON/XML decoding, and `ScanString(s, false)` trim surrounding whitespace—and also uppercase `bank.IBAN`, `bank.BIC`, `vat.ID`, `money.Currency`, and `date.YearQuarter`. Country/language codes, email addresses, and year-months are only trimmed. Invalid values are kept after cleanup without error. `date.Date` and `date.NullableDate` are the exceptions: SQL `Scan` stores the canonical form, and every format (SQL, JSON, XML, text) turns zero dates into blank/null.
+- `Value()`, `MarshalJSON()`, and `MarshalText()` apply the same cleanup and write invalid values back rather than rejecting them—except `date.Date.Value` and `date.NullableDate.Value`, which normalize to `YYYY-MM-DD` and return an error for invalid non-null dates.
 - `ScanString` with validate stores `Normalized` or returns its error.
 - `ValidAndNormalized()` accepts only the canonical form.
 - `fmt` and `String()` show the value as stored.
@@ -52,7 +52,7 @@ When two readings are possible, a fixed rule decides, and the caller can overrid
 5. **Groups have fixed sizes.** Every thousands separator is followed by exactly 3 digits, and the group in front of the first one has 1 to 3 digits. `1234.567,89` and `1.23.4` are errors.
 6. **The sign can be leading or trailing, but not both.** `1.234,56-` is -1234.56, as some bank exports write it. `+1.5-` is an error.
 7. **Scientific notation is accepted.** `1.5e3` is 1500, because JSON encoders and PostgreSQL `float8` text output use it. A separator inside the exponent is an error.
-8. **Non-finite values are exact tokens.** `NaN`, `Inf`, `+Inf` and `-Inf` parse to the non-finite values, and `ParseDecimalAmount` also reads `Infinity`. `infinity` in lower case is an error, and `ParseCentAmount` rejects all of them because `CentAmount` has no non-finite states. `ParseAmount`, `ParseRate` and `ParseDecimalAmount` reject them too when `acceptedDecimals` are passed.
+8. **Non-finite values are exact tokens.** `NaN`, `Inf`, `+Inf`, and `-Inf` parse to the non-finite values, and `ParseDecimalAmount` also reads `Infinity`, `+Infinity`, and `-Infinity`. Lowercase `infinity` is an error, and `ParseCentAmount` rejects all non-finite tokens because `CentAmount` has no non-finite states. `ParseAmount`, `ParseRate`, and `ParseDecimalAmount` reject them too when `acceptedDecimals` are passed.
 
 ```go
 package main
@@ -155,9 +155,14 @@ A numeric date with the year last is ambiguous when both numbers can be the mont
                   slashes without a hint: month first     05/06/2024 -> 2024-05-06
 ```
 
-The hint is the first `lang` argument, normalized with `language.Code.Normalized`, so `language.EN`, `"en-US"` and `"eng"` all mean English. A hint that can't be normalized is ignored like no hint. The hint only decides dates with slashes, the one separator written in both orders, month first in the US and day first in Britain: English reads them month first and every other language day first. Dots, dashes and spaces have no month first convention and are read day first also with `language.EN`, so a German `05.06.2024` in an English document stays 5 June, and an ambiguous US date written with dashes, like `05-06-2024`, can't be read month first. British English has no hint of its own: `en-GB` is English too and reads slashes month first, so pass a day first language like `language.DE` for British dates with slashes. An ordinal suffix decides before the separators and the hint, so `1st 02 2003` is 2003-02-01 also with `language.EN`. The ordinal suffix, the hint and the separators only decide ambiguous dates, but a number with an ordinal suffix is never read as the month, so `13 1st 2024` is an error and not 2024-01-13. A date with one valid reading, like `15.06.2024` or `15/06/2024`, gives 2024-06-15 with any hint.
+How the hint and separators interact:
 
-Slashes are month first without a hint. `Normalized`, SQL `Scan` and `ScanString` with validate have no hint, so they read a US date like `03/04/2024` as 3 April. JSON and XML only trim, so they keep `03/04/2024`. The default `strfmt.Scan` validates, so it reads the date the same way as `ScanString` with validate. Slashes are the usual separator of US dates and dots of German dates, while dashes and spaces have no such convention and keep the day first reading.
+- **Hint resolution:** The hint is the first `lang` argument, normalized with `language.Code.Normalized`, so `language.EN`, `"en-US"`, and `"eng"` all mean English. A hint that cannot be normalized is ignored.
+- **Only slashes use the hint:** Slashes are the one separator written in both orders (month-first in the US, day-first in the UK and elsewhere). With slashes, English (`language.EN`) reads month-first and every other language reads day-first. Because `en-GB` normalizes to `language.EN`, pass a day-first language like `language.DE` for British slash dates.
+- **Dots, dashes, and spaces are always day-first:** Even with `language.EN`, `05.06.2024` and `05-06-2024` are read as 5 June (`2024-06-05`). Ambiguous US dates written with dashes cannot be read month-first.
+- **Ordinals and unambiguous dates override everything:** An ordinal suffix always marks the day before separators or hints are checked, so `1st 02 2003` is `2003-02-01` even with `language.EN`—and a number with an ordinal suffix is never read as the month (`13 1st 2024` is an error, not `2024-01-13`). Any date with only one valid order (like `15.06.2024` or `15/06/2024`) yields `2024-06-15` regardless of hint.
+
+Without a hint, slashes default to month-first. `Normalized()`, SQL `Scan`, and `ScanString(s, true)` (including default `strfmt.Scan`) have no hint, so they read `03/04/2024` as **4 March** (`2024-03-04`). JSON and XML only trim `date.Date` (aside from clearing zero dates), so they keep `"03/04/2024"` as written.
 
 ### Detecting the date order of a whole document
 
@@ -198,7 +203,11 @@ func main() {
 }
 ```
 
-Without `12/25/2023` in the list, the German hint reads the other two dates day first, 2024-06-05 and 2024-08-07. A list without any date that only reads month first can't tell the two orders apart, so the hint decides, and without a hint dates with slashes are already read month first. The hint only decides dates with slashes: a document that writes US dates with dots, dashes or spaces, like `05-06-2024`, is read day first with every hint, only its unambiguous dates like `12-25-2023` are month first. `monthMustBeFirst` reports no date that can only be read day first, like `25/12/2023`. If you know that a document writes day first with slashes, like most British documents, pass `language.DE` or another day first language.
+Without `12/25/2023` in the list, the German hint reads the other two dates day-first (`2024-06-05` and `2024-08-07`), because an all-ambiguous list cannot distinguish the two orders on its own.
+
+Two limitations to keep in mind:
+- The hint only affects slash dates: ambiguous dates with dots, dashes, or spaces (like `05-06-2024`) are always read day-first regardless of hint, though unambiguous ones like `12-25-2023` still parse month-first.
+- `monthMustBeFirst` does not have a matching "day must be first" flag for dates like `25/12/2023`. If you know a document uses day-first slash dates (such as British documents), pass `language.DE` or another day-first language.
 
 ## Identifiers
 
@@ -207,7 +216,7 @@ Identifiers have check digits and fixed formats, so their leniency is about whit
 | Type             | Removes or folds                                   | Then checks                                        |
 |------------------|----------------------------------------------------|----------------------------------------------------|
 | `bank.IBAN`      | all Unicode whitespace, also no-break and zero width spaces. No case folding, no punctuation removal | country code, length of that country, characters, mod-97 check sum |
-| `bank.BIC`       | all Unicode whitespace, appends `XXX` to 8 characters. No case folding | syntax, country code at characters 5 and 6, deny-list of German words |
+| `bank.BIC`       | all Unicode whitespace, appends `XXX` to 8 characters. No case folding | syntax, country code at characters 5 and 6, deny-list of 9 German and English words |
 | `vat.ID`         | whitespace and Unicode punctuation, upper-cases    | length, country prefix, country format, check digit for most countries |
 | `country.Code`   | surrounding whitespace, upper-cases                | ISO 3166-1 table, then `AltCodes` like `SUI`, `D` and German names like `Österreich` |
 | `money.Currency` | surrounding whitespace, upper-cases                | symbols like `€`, codes, English and ISO names like `Canadian Dollar`, then guesses for an unqualified `Dollar`, `Franc` or `Pound` |
@@ -285,7 +294,11 @@ func main() {
 }
 ```
 
-The `strfmt` presets avoid both traps. Their money formats always write two decimals, or the three of a currency like KWD, so `1,234.50`, `1.234,50` and `KWD 1.234,000` read back exactly. Their float formats don't group thousands. `NewGermanFormatConfig` writes dates as `02.01.2006`, day first with dots, and `NewUSFormatConfig` as `01/02/2006`, month first with slashes, so both read back without a hint. If you define your own formats, write decimals whenever you group thousands, write month first with slashes and day first with dots, or pass `language.DE` when you read back day first dates with slashes. Never write month first with dots, dashes or spaces: an ambiguous date reads back day first with every hint. For data exchanged between programs, use the canonical forms.
+The `strfmt` presets avoid both traps:
+- Their money formats always write two decimals (or three for currencies like KWD), so `1,234.50`, `1.234,50`, and `KWD 1.234,000` round-trip unambiguously; their float formats omit thousands separators.
+- `NewGermanFormatConfig` writes dates as `02.01.2006` (day-first with dots) and `NewUSFormatConfig` writes `01/02/2006` (month-first with slashes), so both parse back without a language hint.
+
+If you define custom formats, always include decimals whenever you group thousands, pair month-first dates with slashes and day-first dates with dots (or pass `language.DE` when reading day-first slash dates), and never write month-first dates with dots, dashes, or spaces. For program-to-program exchange, stick to the canonical forms.
 
 ## Trade-offs
 

@@ -111,14 +111,14 @@ func (s TrimmedString) HasSuffix(suffix string) bool {
 	return strings.HasSuffix(s.String(), suffix)
 }
 
-// TrimPrefix returns s without the provided leading prefix string.
-// If the TrimmedString doesn't start with prefix, s is returned unchanged.
+// TrimPrefix returns s trimmed without the provided leading prefix string.
+// If the trimmed string doesn't start with prefix, the trimmed s is returned.
 func (s TrimmedString) TrimPrefix(prefix string) TrimmedString {
 	return TrimmedStringFrom(strings.TrimPrefix(s.String(), prefix))
 }
 
-// TrimSuffix returns s without the provided trailing suffix string.
-// If the TrimmedString doesn't end with suffix, s is returned unchanged.
+// TrimSuffix returns s trimmed without the provided trailing suffix string.
+// If the trimmed string doesn't end with suffix, the trimmed s is returned.
 func (s TrimmedString) TrimSuffix(suffix string) TrimmedString {
 	return TrimmedStringFrom(strings.TrimSuffix(s.String(), suffix))
 }
@@ -140,10 +140,6 @@ func (s TrimmedString) ReplaceAll(old, new string) TrimmedString {
 //
 // If sep is empty, Split splits after each UTF-8 sequence. If both s
 // and sep are empty, Split returns an empty slice.
-//
-// It is equivalent to SplitN with a count of -1.
-//
-// To split around the first instance of a separator, see Cut.
 func (s TrimmedString) Split(sep string) []TrimmedString {
 	substrings := strings.Split(s.String(), sep)
 	for i, substring := range substrings {

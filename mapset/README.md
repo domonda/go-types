@@ -2,7 +2,7 @@
 
 Set operations on sets represented as `map[K]struct{}` or `map[K]bool`, where the boolean value is ignored. The functions work on any map type with one of these underlying types, so you get the set algebra for your own defined map types without wrapping them.
 
-```
+```go
 import "github.com/domonda/go-types/mapset"
 ```
 
@@ -159,6 +159,6 @@ func main() {
 
 ## Related
 
-- [set](../set/): older helpers for `map[T]struct{}` sets, kept for existing callers.
-- `types.Set[T]` in the [root package](../README.md), [uu](../uu/) `IDSet`, [strutil](../strutil/) `StringSet` and [email](../email/) `AddressSet`: set types whose methods delegate here.
+- [`set`](../set/README.md): older helpers for `map[T]struct{}` sets, kept for existing callers.
+- `types.Set[T]` in the [root package](../docs/reference-types.md), [`uu`](../uu/README.md) `IDSet`, [`strutil`](../strutil/README.md) `StringSet`, and [`email`](../email/README.md) `AddressSet`: set types whose methods delegate here.
 - [Sets in go-types](../docs/explanation-sets.md): which set type to use and why the API follows the Go proposal.

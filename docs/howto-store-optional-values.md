@@ -132,7 +132,8 @@ complete program below defines it.
 - Read a value with `GetOr(def)`, or with `Get()` after checking `IsNull()`;
   `Get()` panics on null.
 - Set a value with `Set(v)` or `SetNull()`, or convert: `id.Nullable()`,
-  `date.Date("2024-02-29").Nullable()`, `nullable.TypeFrom(amount)`.
+  `date.Date("2024-02-29").Nullable()`, `nullable.TypeFrom(amount)`,
+  `money.NullableAmountFrom(12.50)`, or `money.NullableCentAmountFrom(1250)`.
 
 ### The complete program
 
@@ -281,15 +282,17 @@ compare the two structs field by field.
 
 ## Troubleshooting
 
-**`cannot convert <nil> to uu.ID`**, **`invalid VAT ID: can't scan SQL NULL as
-vat.ID`**, **`can't scan <nil> as Number`**, **`can't scan <nil> as
-notnull.TrimmedString`**, **`can't scan value of type <nil> as
+**`cannot convert <nil> to uu.ID`**, **`can't scan <nil> as Number`**, **`can't
+scan <nil> as notnull.TrimmedString`**, **`can't scan value of type <nil> as
 money.DecimalAmount`**, or `database/sql`'s **`converting NULL to float64 is
 unsupported`**.
-The column contains NULL but the field type has no null. Use the nullable
-type from the table: `uu.NullableID`, `vat.NullableID`,
+The column contains NULL, which these non-nullable types reject on `Scan`. Use
+the corresponding nullable type from the table: `uu.NullableID`,
 `account.NullableNumber`, `nullable.TrimmedString`,
-`money.NullableDecimalAmount` or `money.NullableAmount`.
+`money.NullableDecimalAmount`, or `money.NullableAmount`. (Note: the normalizing
+string types like `vat.ID` and `country.Code` scan SQL `NULL` as `""` without
+error, but `types.DeepValidate` will then report them as invalid—use their
+`Nullable` variants for optional columns.)
 
 **`can't scan empty string as nullable.NonEmptyString`**.
 The column contains `''`, which this type can't hold apart from NULL. Use

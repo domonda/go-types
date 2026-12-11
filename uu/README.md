@@ -2,7 +2,7 @@
 
 UUID types with `database/sql`, `encoding/json` and text support. `ID` holds a required UUID, `NullableID` an optional one that maps its zero value to SQL `NULL` and JSON `null`, and `IDSlice` and `IDSet` map to PostgreSQL `uuid[]` columns. `NewID` generates version 7 UUIDs by default, which sort by creation time, and lets tests inject deterministic IDs through the context.
 
-```
+```go
 import "github.com/domonda/go-types/uu"
 ```
 
@@ -50,9 +50,9 @@ A context can carry a `func() ID` per key. `NewID` uses a package-internal defau
 
 | Function                     | Description                                        |
 |------------------------------|----------------------------------------------------|
-| `IDFromString(s)`            | Parses the text formats below. Does not validate version or variant, so the Nil UUID parses without an error. |
-| `IDFromStringOrNil(s)`       | Like `IDFromString`, but returns `IDNil` instead of an error. |
-| `IDMustFromString(s)`        | Like `IDFromString`, but panics on a parse error. Does not validate. |
+| `IDFromString[S ~string](str S) (ID, error)` | Parses the text formats below. Does not validate version or variant, so the Nil UUID parses without an error. |
+| `IDFromStringOrNil[S ~string](str S) ID`     | Like `IDFromString`, but returns `IDNil` instead of an error. |
+| `IDMustFromString[S ~string](str S) ID`      | Like `IDFromString`, but panics on a parse error. Does not validate. |
 | `IDFromBytes(b)`             | Parses the text formats below, and also exactly 16 bytes as raw binary UUID. Does not validate. |
 | `IDFromBytesOrNil(b)`        | Like `IDFromBytes`, but returns `IDNil` instead of an error. |
 | `IDFromPtr(ptr, defaultVal)` | `*ptr`, or `defaultVal` if `ptr` is nil.           |
@@ -97,7 +97,7 @@ Accepted text formats:
 
 Implements: `fmt.Stringer`, `fmt.GoStringer`, `encoding.TextMarshaler`, `encoding.TextUnmarshaler`, `xml.MarshalerAttr` (pointer), `encoding.BinaryMarshaler`, `encoding.BinaryUnmarshaler`, `driver.Valuer`, `sql.Scanner`, `pretty.Stringer`. `ID` has no `MarshalJSON` method: `encoding/json` uses the text methods, so an `ID` is a JSON string and works as a map key.
 
-### Constants and errors
+### Constants, variables, and errors
 
 | Identifier                                         | Description                                        |
 |----------------------------------------------------|----------------------------------------------------|
@@ -112,11 +112,11 @@ Implements: `fmt.Stringer`, `fmt.GoStringer`, `encoding.TextMarshaler`, `encodin
 
 `type NullableID [16]byte` is a UUID whose zero value `IDNull` is SQL `NULL` and JSON `null`. `IDNull` and the Nil UUID are the same 16 zero bytes, so parsing `"00000000-0000-0000-0000-000000000000"` returns `IDNull`, and `Valid()` and `Validate()` accept it.
 
-| Function                          | Description                                        |
+| Function or variable              | Description                                        |
 |-----------------------------------|----------------------------------------------------|
-| `IDNull`                          | The null value, the zero value of `NullableID`.    |
-| `NullableIDFromString(s)`         | Parses like `IDFromString`. Does not validate.     |
-| `NullableIDFromStringOrNull(s)`   | Like `NullableIDFromString`, but returns `IDNull` instead of an error. |
+| `IDNull`                          | The null value (`var`), the zero value of `NullableID`. |
+| `NullableIDFromString[S ~string](str S) (NullableID, error)` | Parses like `IDFromString`. Does not validate.     |
+| `NullableIDFromStringOrNull[S ~string](str S) NullableID` | Like `NullableIDFromString`, but returns `IDNull` instead of an error. |
 | `NullableIDFromBytes(b)`          | Parses like `IDFromBytes`, including 16 raw bytes. |
 | `NullableIDFromPtr(ptr)`          | `IDNull` for a nil pointer, otherwise `*ptr` as `NullableID`. |
 | `NullableIDMust[T IDSource](val)` | Converts and validates, panics on an error. The Nil UUID is valid and returns `IDNull`. |
@@ -148,9 +148,9 @@ Implements: `fmt.Stringer`, `fmt.GoStringer`, `json.Marshaler`, `json.Unmarshale
 
 | Function                           | Description                                        |
 |------------------------------------|----------------------------------------------------|
-| `IDSliceFromString(s)`             | Parses the `String()` format `[id1,id2]`, also without brackets. Trims the elements. `""`, `[]`, `null` and `NULL` return nil. |
-| `IDSliceFromStrings(strs)`         | Parses every string with `IDFromString`. Returns nil for no strings. |
-| `IDSliceMustFromStrings(strs...)`  | Like `IDSliceFromStrings`, but panics on an error. |
+| `IDSliceFromString[S ~string](str S) (IDSlice, error)` | Parses the `String()` format `[id1,id2]`, also without brackets. Trims the elements. `""`, `[]`, `null` and `NULL` return nil. |
+| `IDSliceFromStrings[S ~string](strs []S) (IDSlice, error)` | Parses every string with `IDFromString`. Returns nil for no strings. (Pass a typed slice or type argument for `nil`.) |
+| `IDSliceMustFromStrings[S ~string](strs ...S) IDSlice` | Like `IDSliceFromStrings`, but panics on an error. |
 | `IDSliceMust[T IDSource](vals...)` | Converts every value with `IDMust`, so it panics on invalid IDs. Returns nil for no values. |
 
 | Method                              | Description                                        |
@@ -178,15 +178,15 @@ Implements: `driver.Valuer`, `sql.Scanner`, `json.Marshaler`, `json.Unmarshaler`
 
 ## IDSet
 
-`type IDSet map[ID]struct{}` is a set of IDs. Its set methods delegate to [`mapset`](../mapset/) and implement the abstract set interface of the Go collections proposal ([go.dev/issue/80590](https://go.dev/issue/80590)), like `types.Set`, `strutil.StringSet` and `email.AddressSet`.
+`type IDSet map[ID]struct{}` is a set of IDs. Its set methods delegate to [`mapset`](../mapset/README.md) and implement the abstract set interface of the Go collections proposal ([go.dev/issue/80590](https://go.dev/issue/80590)), like `types.Set`, `strutil.StringSet` and `email.AddressSet`.
 
 | Function                            | Description                                        |
 |-------------------------------------|----------------------------------------------------|
 | `MakeIDSet(ids...)`                 | New set with the IDs. Never nil, `MakeIDSet()` is an empty set. |
-| `MakeIDSetFromStrings(strs)`        | Parses every string with `IDFromString`.           |
-| `MakeIDSetMustFromStrings(strs...)` | Like `MakeIDSetFromStrings`, but panics on an error. |
+| `MakeIDSetFromStrings[S ~string](strs []S) (IDSet, error)` | Parses every string with `IDFromString`. (Pass a typed slice or type argument for `nil`.) |
+| `MakeIDSetMustFromStrings[S ~string](strs ...S) IDSet` | Like `MakeIDSetFromStrings`, but panics on an error. |
 | `IDSetMust[T IDSource](vals...)`    | Converts every value with `IDMust`, so it panics on invalid IDs. Returns nil for no values. |
-| `IDSetFromString(s)`                | Parses the `String()` format `set[id1,id2]`, also without `set` or brackets. `""`, `set[]`, `[]`, `null` and `NULL` return nil. |
+| `IDSetFromString[S ~string](str S) (IDSet, error)` | Parses the `String()` format `set[id1,id2]`, also without `set` or brackets. `""`, `set[]`, `[]`, `null` and `NULL` return nil. |
 
 | Method                           | Description                                        |
 |----------------------------------|----------------------------------------------------|
@@ -273,7 +273,7 @@ Reading:
 | JSON `null`                           | no change, no error | `IDNull`                    | nil                  | nil             |
 | JSON `""`                             | error               | error                       | error                | error           |
 | JSON `"<id>"`                         | ID                  | ID                          | error                | error           |
-| JSON `{"String":"<id>","Valid":true}` | error               | ID (`sql.NullString` shape) | error                | error           |
+| JSON `{"String":"<id>","Valid":true}` (or `Valid:false` / `{}`) | error | ID (`sql.NullString` shape; `Valid:false` or `{}` gives `IDNull`) | error | error |
 | JSON `[]`                             | error               | error                       | empty slice          | empty set       |
 | Text empty                            | error               | `IDNull`                    | nil                  | nil             |
 | Nil UUID string                       | `IDNil`, no error   | `IDNull`                    | element `IDNil`      | element `IDNil` |
@@ -444,8 +444,8 @@ func main() {
 
 ## Related
 
-- [nullable](../nullable/): `NullableID` follows its zero-is-null convention and implements `nullable.NullSetable[ID]`.
-- [mapset](../mapset/): the set operations behind `IDSet`.
+- [`nullable`](../nullable/README.md): `NullableID` follows its zero-is-null convention and implements `nullable.NullSetable[ID]`.
+- [`mapset`](../mapset/README.md): the set operations behind `IDSet`.
 - [Null conventions](../docs/explanation-null-conventions.md): `IDNil` versus `IDNull`, nil versus empty collections.
 - [How to store optional values](../docs/howto-store-optional-values.md)
 - [How to use deterministic IDs in tests](../docs/howto-deterministic-ids-in-tests.md)

@@ -2,7 +2,9 @@
 
 ISO 3166-1 alpha-2 country codes. `Code` normalizes the ways people and other systems write a country (`"de"`, `" AT "`, `"SUI"`, `"Österreich"`) to the canonical upper-case code, and `ParseCode` also reads English names like `"Germany"`. It reports EU membership and English names, and reads and writes SQL, JSON and XML. Use `Code` for required countries and `NullableCode` for optional ones.
 
-    import "github.com/domonda/go-types/country"
+```go
+import "github.com/domonda/go-types/country"
+```
 
 ## Code
 
@@ -32,7 +34,7 @@ names := country.Code("").EnumStrings()  // []string{"AF", "AX", "AL", ...}
 
 | Identifier                     | Description                                        |
 |--------------------------------|----------------------------------------------------|
-| `ParseCode(str)`               | Canonical code from a code, an `AltCodes` key or an English country name, see below. |
+| `ParseCode[S ~string](str S) (Code, error)` | Canonical code from a code, an `AltCodes` key, or an English country name, see below. |
 | `Normalized()`                 | Trims whitespace, upper-cases and looks the result up in the ISO table, then in `AltCodes`. On failure returns the input unchanged and an error. |
 | `Valid()`                      | True if `Normalized()` succeeds.                   |
 | `Validate()`                   | The error of `Normalized()`, which quotes the input, or nil. |
@@ -89,7 +91,7 @@ const Null NullableCode = ""
 | `NormalizedOrNull()`           | Normalized code, or `Null` if invalid.             |
 | `Valid()`, `Validate()`        | Null is valid, otherwise like `Code`.              |
 | `ValidAndNotNull()`            | Valid and not null.                                |
-| `ValidAndNormalized()`         | True for `Null` and for a canonical code.          |
+| `ValidAndNormalized()`         | True for `Null` (`""`) and for a canonical code. False for a whitespace-only null like `"  "`, which normalizes to `""`. |
 | `IsNull()`                     | True for `""` and strings of only the runes `strutil.TrimSpace` removes. |
 | `IsNotNull()`                  | `!IsNull()`.                                       |
 | `Get()`                        | The `Code`; panics if null.                        |
@@ -108,7 +110,7 @@ Implements: `database/sql.Scanner`, `database/sql/driver.Valuer`, `json.Marshale
 | Value                                    | SQL `Value()` | JSON (`json.Marshal`) | `MarshalText`, XML | `fmt`     |
 |------------------------------------------|---------------|-----------------------|--------------------|-----------|
 | `Code("")` (`Invalid`), `Code("  ")`     | `NULL`        | `""`                  | `""`               | as stored |
-| `Code(" de ")`, `Code("Deutschland")`    | `"de"`, `"Deutschland"` | `"de"`, `"Deutschland"` | `"de"`, `Deutschland` | as stored |
+| `Code(" de ")`, `Code("Deutschland")`    | `"de"`, `"Deutschland"` | `"de"`, `"Deutschland"` | `"de"`, `"Deutschland"` | as stored |
 | `Code("xx")` (invalid)                   | `"xx"`        | `"xx"`                | `"xx"`             | `xx`      |
 | `NullableCode` `Null` or whitespace only | `NULL`        | `null`                | `""`               | as stored |
 | `NullableCode("de")`                     | `"de"`        | `"de"`                | `"de"`             | `de`      |
@@ -121,7 +123,7 @@ Implements: `database/sql.Scanner`, `database/sql/driver.Valuer`, `json.Marshale
 | `Scan` of other types                              | error                                              | error                 |
 | JSON `null`                                        | field left unchanged                               | `Null`                |
 | other JSON values                                  | error                                              | error                 |
-| key of a JSON object read into a `map[Code]V`      | as is                                              | as is                 |
+| key of a JSON object read into a `map[Code]V` or `map[NullableCode]V` | as is | as is |
 
 An invalid code is read without error, so one bad row doesn't fail a whole query, and kept for `Validate` to report.
 

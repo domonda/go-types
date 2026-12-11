@@ -64,7 +64,7 @@ func NullableCentAmountFromPtr[T int | int8 | int16 | int32 | int64 | uint8 | ui
 //
 // Unlike ParseAmount the parsing is exact without a float64 round-trip, and
 // unlike ParseDecimalAmount it covers the full CentAmount range instead of the
-// narrower DecimalAmount coefficient range, so ParseCentAmount(c.String())
+// narrower DecimalAmount coefficient range, so ParseCentAmount(c.String(), rounding)
 // round-trips every valid CentAmount.
 //
 // NaN and infinity are returned as error because CentAmount

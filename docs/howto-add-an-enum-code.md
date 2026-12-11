@@ -187,7 +187,7 @@ the `Enums()` and `EnumStrings()` methods of the changed type.
 **CI or `./run-go-enum.sh -validate` fails with
 `go-enum error: found 1 enum type(s) with missing or outdated methods`,**
 preceded by one line per stale enum type, like
-`/path/to/go-types/country/code.go:32: missing or outdated methods of enum type Code`.
+`/path/to/go-types/country/code.go:42: missing or outdated methods of enum type Code`.
 The generated `Enums()` and `EnumStrings()` don't list the new constant yet.
 Run `./run-go-enum.sh` and commit the regenerated file.
 
@@ -236,7 +236,8 @@ up the trimmed, upper-cased input.
 ## Related
 
 - [Validation and normalization](explanation-validation-and-normalization.md):
-  why `Valid`, `Validate` and `String` are hand-written.
+  why `Valid` and `Validate` are hand-written while `String` returns the stored
+  value.
 - Reference: [country](../country/README.md),
   [language](../language/README.md), [money](../money/README.md),
   [vat](../vat/README.md).

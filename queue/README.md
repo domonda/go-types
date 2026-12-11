@@ -2,7 +2,7 @@
 
 Unbounded, goroutine-safe FIFO queue that delivers its items through a Go channel. Producers call `Add`, which never blocks; consumers receive from the channel returned by `Next`. Items wait in a ring buffer that grows as needed until the channel can take them, so a slow consumer never blocks a producer.
 
-```
+```go
 import "github.com/domonda/go-types/queue"
 ```
 
@@ -18,13 +18,13 @@ import "github.com/domonda/go-types/queue"
 | `DefaultChanLen`           | `32`.                                              |
 | `DefaultInitialBufferSize` | `32`.                                              |
 
-| Method          | Description                                        |
-|-----------------|----------------------------------------------------|
-| `Add(items...)` | Appends the items in order. Never blocks. A no-op without items and after `Close`. |
-| `Next()`        | The receive-only channel that delivers the items in FIFO order. It is closed by `Close`. |
-| `Len()`         | Number of items in the ring buffer plus the items staged in the channel. |
-| `Cap()`         | Channel capacity plus the current ring buffer length. |
-| `Close()`       | Shuts the queue down, see below.                   |
+| Method             | Description                                        |
+|--------------------|----------------------------------------------------|
+| `Add(items ...T)`  | Appends the items in order. Never blocks. A no-op without items and after `Close`. |
+| `Next() <-chan T`  | The receive-only channel that delivers the items in FIFO order. It is closed by `Close`. |
+| `Len() int`        | Number of items in the ring buffer plus the items staged in the channel. |
+| `Cap() int`        | Channel capacity plus the current ring buffer length. |
+| `Close()`          | Shuts the queue down, see below.                   |
 
 A background pump goroutine moves items one at a time from the ring buffer into the channel. It is the only sender and closer of the channel, which keeps delivery strictly FIFO. When the channel is full, the pump blocks in the send and does not spin.
 
@@ -32,7 +32,7 @@ A background pump goroutine moves items one at a time from the ring buffer into 
 
 `Close` discards every item that has not been received yet, closes the channel and waits until the pump goroutine has exited. After `Close` returns:
 
-- The items still in the ring buffer and in the channel are gone. A consumer that receives concurrently with `Close` may still get some of the items staged in the channel, up to `ChanLen`, before they are discarded.
+- The items still in the ring buffer and in the channel are gone. A consumer that receives concurrently with `Close` may still get some of the staged or in-flight items—up to `ChanLen + 1`—before they are discarded.
 - A `range q.Next()` loop ends.
 - `Add` is a no-op, the items are dropped silently.
 - Calling `Close` again returns without effect, so a deferred `Close` after an explicit one is safe.

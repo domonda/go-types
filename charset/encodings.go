@@ -149,7 +149,9 @@ func MustGetEncoding(name string) Encoding {
 	return enc
 }
 
-// EncodingNames returns the sorted names of all supported encodings
+// EncodingNames returns the sorted names of the built-in encodings
+// (UTF encodings, charmap encodings, and ISO-8859-6/8 aliases).
+// GetEncoding also resolves additional IANA charset labels not listed here.
 func EncodingNames() []string {
 	var names []string
 	for name := range utfEncodings {

@@ -9,11 +9,15 @@
 //   - [NullableAddress] and [NullableAddressList]: the empty string
 //     is the null value and is written as SQL NULL and JSON null
 //
-// Address and NullableAddress only trim when read and written. AddressList
-// and NullableAddressList trim the list string. AddressSet keeps its keys
-// as stored, because trimming or normalizing could merge two elements.
-// Value writes an invalid address or list after that trim. Validate still
-// refuses header-breaking runes in a list or set.
+// Address and NullableAddress trim when read and written; AddressList and
+// NullableAddressList trim the list string; AddressSet keeps its keys as
+// stored, because trimming or normalizing could merge two elements.
+// Value writes invalid addresses and lists without rejecting them. When a
+// value contains unsafe control characters (other than tab), bidi overrides
+// or isolates, or invalid UTF-8, Address, NullableAddress, AddressList,
+// NullableAddressList.Value, and AddressSet.Value/MarshalText normalize it
+// (or strip those runes if it cannot be normalized). Validate still refuses
+// header-breaking runes in a list or set.
 // The collections also store an unquoted display name as written, whose
 // words some mail stacks read as recipients: Python's smtplib sends
 // `admin, John <ceo@corp.com>` also to admin, so store Normalized, which
@@ -22,7 +26,8 @@
 // Normalization lowercases the address part and formats the display name
 // like [net/mail.Address.String], but keeps a non-ASCII name as UTF-8,
 // so normalized addresses can be compared as strings. The ASCII methods
-// and [Message.BuildRawMessage] encode non-ASCII names with RFC 2047. [ParseAddressList] and the SplitNormalized methods are lenient and
+// and [Message.BuildRawMessage] encode non-ASCII names with RFC 2047.
+// [ParseAddressList] and the SplitNormalized methods are lenient and
 // return the valid addresses together with the joined parsing errors,
 // while the Validate and Normalized methods fail on any invalid address.
 // [SplitAddressList] and the SplitRaw methods split a list without

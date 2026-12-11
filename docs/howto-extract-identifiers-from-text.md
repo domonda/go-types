@@ -205,9 +205,9 @@ To test whether a document contains an identifier at all, pass `n = 1`: `len(ban
 | Finder               | Finds                                              | Misses or mismatches                               |
 |----------------------|----------------------------------------------------|----------------------------------------------------|
 | `bank.IBANFinder`    | Compact upper-case IBANs with a valid check sum, at any position | Grouped IBANs (`AT61 1904 3002 3457 3201`) and lower case. It checks no word boundaries, so `XAT611904300234573201` yields `AT611904300234573201`. |
-| `bank.BICFinder`     | Upper-case 8 or 11 character words with BIC syntax and a valid country code, between word separators | Lower-case and spaced BICs. Upper-case words like `RECHNUNG` and `DEUTSCHE` (country `SC`) are found. The deny-list has only 9 German words. |
+| `bank.BICFinder`     | Upper-case 8 or 11 character words with BIC syntax and a valid country code, between word separators | Lower-case and spaced BICs. Upper-case words like `RECHNUNG` and `DEUTSCHE` (country `SC`) are found. The deny-list has only 9 words (7 German and 2 English). |
 | `vat.IDFinder`       | Runs of one to three words, split at whitespace and `:`, that form a valid VAT ID | IDs written as four or more words: `DE 167 015 661` is missed, `DE 167015661` is found. Prefixes without a format like `US`, and `GR` (Greek IDs use `EL`). |
-| `date.NewFinder`     | Runs of one to three words that `date.Normalize` accepts | Everything `date.Normalize` rejects, like `2014-04` and `20140601`. |
+| `date.NewFinder`     | Runs of one to three words that `date.Normalize` accepts | Everything `date.Normalize` rejects, like `2014-04` and `20140601`. Italian/Spanish short month abbreviations that are common words (like `set`, `ago`) are skipped unless `language.IT` or `language.ES` is passed. |
 | `money.AmountFinder` | Words with exactly two decimals, like `1.234,50`, `-1234.56` and `99.00`, and the words `NaN`, `Inf`, `+Inf` and `-Inf` | `12.5`, `1234` and amounts with an attached symbol like `€1.234,50`. A day and month like `25.12` look like an amount and are found. |
 
 ## Troubleshooting

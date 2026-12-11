@@ -290,8 +290,7 @@ func (ym YearMonth) AddYears(years int) YearMonth {
 // Handles month overflow by adjusting the year accordingly.
 // Returns the year-month unchanged if it is not valid.
 // A result outside the years 1 to 9999, like "10000-01" for
-// "9999-12" plus one month, is not valid, so that Value returns
-// an error for it like AddYears.
+// "9999-12" plus one month, is not valid. It does not return an error.
 func (ym YearMonth) AddMonths(months int) YearMonth {
 	if !ym.Valid() {
 		return ym

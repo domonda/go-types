@@ -2,7 +2,7 @@
 
 The root package of the module holds the building blocks the subpackages share: the generic `Set[T]`, the `Validator` and `Validatable` interfaces with `Validate`, `TryValidate` and `DeepValidate`, the `Normalizable` interfaces of the domain types, pointer and iterator helpers, the length-limited `LenString`, the `Finder` interface, the per-key `KeyMutex`, and two reflection helpers. Import it when you validate values or structs of `go-types` values, or need one of these helpers.
 
-```
+```go
 import "github.com/domonda/go-types"
 ```
 
@@ -75,13 +75,13 @@ Composition helpers:
 |----------------------------------------------------|----------------------------------------------------|
 | `ValidatorFunc`                                    | `func() bool` that implements `Validator`.         |
 | `StaticValidator`                                  | `bool` that implements `Validator`.                |
-| `Validators`                                       | `[]Validator`. `Valid()` is false if any element is false. nil elements, nil funcs and nil pointers that `Validate` does not validate are skipped. |
+| `Validators`                                       | `[]Validator`. `Valid()` is false if any element is false. Skips nil elements, nil funcs, nil pointers whose element type uses a value receiver, and structs whose `Valid` is promoted from a nil embedded pointer or interface. |
 | `CombinedValidator(validators ...Validator) Validator` | Returns `Validators(validators)`.                  |
 | `ValidatableFunc`                                  | `func() error` that implements `Validatable`.      |
 | `StaticValidatable`                                | `struct{ Err error }` whose `Validate()` returns `Err`. |
 | `Validatables`                                     | `[]Validatable`. `Validate()` calls `Validate` for every element and returns all errors joined with `errors.Join`, or nil. |
 | `CombinedValidatable(validatables ...Validatable) Validatable` | Returns `Validatables(validatables)`.              |
-| `ValidatorAsValidatable`                           | `struct{ Validator }` whose `Validate()` returns an error naming the type and value of the wrapped `Validator` if it is invalid. |
+| `ValidatorAsValidatable`                           | `struct{ Validator }` whose `Validate()` skips nil/unvalidatable wrappers (returning `nil`) and otherwise returns an error naming the type and value of the wrapped `Validator` if it is invalid. |
 
 Entry points:
 
@@ -99,12 +99,15 @@ Entry points:
 
 1. If `v` implements `Validatable`, only `Validate()` is called and its error is returned unchanged, even if `v` also implements `Validator`.
 2. Otherwise, if `v` implements `Validator` and `Valid()` is false, the error is `fmt.Errorf("invalid %T value: %#v", v, v)`, like `invalid main.Status value: "bad"`. The whole value is part of the message, so implement `Validatable` for a value that must not be logged, like a password, or that can be large.
-3. A nil pointer whose element type implements the method with a value receiver is not validated: `Validate` returns nil and `TryValidate` returns `true, nil`. A method with a pointer receiver is called with the nil pointer, so it can report nil itself. The same goes for a nil func like `ValidatorFunc(nil)`, whose method would call the nil func. A struct whose method is promoted from an embedded nil pointer or interface, like `struct{ *T }` with a nil `*T` and a value receiver on `T`, or `struct{ types.Validatable }` with a nil `Validatable`, is not validated either. A panic in a method that the struct declares itself is passed on.
+3. Nil-safety rules:
+   - A nil pointer whose element type implements `Validatable`/`Validator` with a **value receiver** is skipped (`Validate` returns `nil`, `TryValidate` returns `true, nil`).
+   - A method with a **pointer receiver** is called with the nil pointer so it can report nil itself.
+   - A nil func (such as `ValidatorFunc(nil)`) is skipped, and a struct whose method is promoted from an embedded nil pointer or interface (such as `struct{ *T }` with a nil `*T` and a value receiver on `T`, or `struct{ types.Validatable }` with a nil interface) is skipped. A panic in a method declared directly on the struct is not caught.
 
 `DeepValidate` walks `v` with reflection:
 
-- It calls `Validate` on `v` and then on every reachable value. If only the pointer type implements an interface, like `*LenString`, it validates through a pointer to the value, or to a copy if the value is not addressable. `v` itself is not copied: passed by value it is validated with the methods of its own type like by `Validate`, so a pointer receiver `Validate` calling `DeepValidate(*receiver)` doesn't call itself again. The nested call has its own cycle detection, and an outer `DeepValidate` reports the field errors twice.
-- It follows pointers and interfaces to any depth. nil pointers, interfaces and funcs stop the descent.
+- **Top-level and pointer receivers:** It calls `Validate` on `v` and then on every reachable non-nil value. For fields, elements, and map values where only `*T` implements an interface (like `*LenString`), it validates through a pointer to the value (or to a copy when not addressable). The top-level `v` itself is never copied, so a pointer-receiver `Validate` method that calls `DeepValidate(*receiver)` does not recurse into itself (note: an outer `DeepValidate` still descends into the fields and would report field errors twice).
+- **Pointers and interfaces:** Followed to any depth. Nil pointers, interfaces, and funcs stop the descent **before** calling `TryValidate`—so unlike `Validate((*LenString)(nil))` (which returns `"nil LenString"`), `DeepValidate((*LenString)(nil))` returns `nil`.
 - It descends into exported struct fields, the exported fields of unexported embedded structs, slice and array elements, and map values. Unexported fields and map keys are not validated. Map keys are sorted with `CompareReflectValue`, so the error order is deterministic.
 - A value that implements one of the interfaces is still descended into, so a struct can report its own error and errors of its fields.
 - A pointer, map or slice that is already on the current path is not entered again, so cyclic data is validated once.
@@ -125,7 +128,7 @@ Use `errors.Join(types.DeepValidate(v)...)` to get one error, which is nil if th
 | `Normalizable[T any]`          | `Normalized() (T, error)`: the value in its canonical form, or an error. Should be idempotent. |
 | `NormalizableValidator[T any]` | `Validator`, `Normalizable[T]`, and `ValidAndNormalized() bool`, true if the value is valid and already canonical. |
 
-These types assert `NormalizableValidator` at compile time: `bank.IBAN`, `bank.NullableIBAN`, `bank.BIC`, `bank.NullableBIC`, `country.Code`, `country.NullableCode`, `email.Address`, `email.NullableAddress`, `email.AddressList`, `email.AddressSet`, `language.Code`, `money.Currency`, `money.NullableCurrency`, `vat.ID`, `vat.NullableID`, `date.Date`, `date.NullableDate`, `date.YearMonth`, `date.NullableYearMonth`, `date.YearQuarter` and `date.NullableYearQuarter`. The dates take a language hint with `NormalizedLang` instead of `Normalized`.
+These 21 types assert `NormalizableValidator` at compile time: `bank.IBAN`, `bank.NullableIBAN`, `bank.BIC`, `bank.NullableBIC`, `country.Code`, `country.NullableCode`, `email.Address`, `email.NullableAddress`, `email.AddressList`, `email.AddressSet`, `language.Code`, `money.Currency`, `money.NullableCurrency`, `vat.ID`, `vat.NullableID`, `date.Date`, `date.NullableDate`, `date.YearMonth`, `date.NullableYearMonth`, `date.YearQuarter`, and `date.NullableYearQuarter`. In addition to `Normalized()`, `date.Date` and `date.NullableDate` also provide `NormalizedLang(lang language.Code)` to pass a language hint for ambiguous slash dates.
 
 ## Pointers
 
@@ -155,7 +158,7 @@ These types assert `NormalizableValidator` at compile time: `bank.IBAN`, `bank.N
 | `SetString(str string) error`                      | Set `str` if its length is within the limits, else return an error and keep the old string. |
 | `ScanString(source string, validate bool) error`   | Like `SetString` if `validate` is true. With `false` it sets `source` without any check. |
 | `String() string`                                  | The string, `"<nil>"` for a nil pointer.           |
-| `MinLen() int` / `MaxLen() int`                    | The limits.                                        |
+| `MinLen() int` / `MaxLen() int`                    | The limits (panics on a nil pointer).              |
 | `MarshalText() ([]byte, error)` / `UnmarshalText(text []byte) error` | Text form. `UnmarshalText` validates like `SetString`. |
 | `MarshalJSON() ([]byte, error)` / `UnmarshalJSON(text []byte) error` | JSON string. `UnmarshalJSON` validates like `SetString`. |
 
@@ -190,8 +193,8 @@ type Finder interface {
 
 | Function                                      | Description                                        |
 |-----------------------------------------------|----------------------------------------------------|
-| `CanMarshalJSON(t reflect.Type) bool`         | Static check whether `encoding/json` can encode a value of type `t`. True for interfaces, types implementing `json.Marshaler` or `encoding.TextMarshaler` (also through the pointer type), bool, integer, float and string kinds, arrays, slices, structs, maps with string, integer or text-marshaling keys, and pointers to such types. False for nil, complex, chan, func and `unsafe.Pointer`. |
-| `CompareReflectValue(a, b reflect.Value) int` | Three-way comparison for `slices.SortFunc`: numbers by value, strings lexicographically, `false < true`, complex by real then imaginary part, pointers and channels by address, arrays, slices and structs element by element, interfaces nil first, then by dynamic type name, then by value. The invalid zero `reflect.Value` sorts first. 0 for different types and kinds like map or func. |
+| `CanMarshalJSON(t reflect.Type) bool`         | Static check whether `encoding/json` can encode a value of type `t`. True for interfaces, types implementing `json.Marshaler` or `encoding.TextMarshaler` (also through the pointer type), bool, integer, float and string kinds, arrays, slices, structs, maps with string, integer or value-receiver `TextMarshaler` keys, and pointers to such types. False for nil, complex, chan, func and `unsafe.Pointer`. |
+| `CompareReflectValue(a, b reflect.Value) int` | Three-way comparison for `slices.SortFunc`: numbers by value, strings lexicographically, `[]byte` with `bytes.Compare`, `false < true`, complex by real then imaginary part, pointers (`unsafe.Pointer` included) and channels by address, arrays, slices (shorter first on tie) and structs element by element, interfaces nil first, then by dynamic type name (breaking same-name collisions by type descriptor address), then by value. The invalid zero `reflect.Value` sorts first. Returns 0 for different types or unsupported kinds like map or func. |
 
 ## Serialization
 
@@ -341,7 +344,7 @@ type Profile struct {
 }
 
 func main() {
-	fmt.Println(*new(42), types.FromPtr[int](nil), types.FromPtrOr(nil, "default"))
+	fmt.Println(types.FromPtr(new(42)), types.FromPtr[int](nil), types.FromPtrOr(nil, "default"))
 	for v, err := range types.Seq2NilError(types.Yield("only")) {
 		fmt.Println(v, err)
 	}
@@ -373,9 +376,9 @@ func main() {
 
 ## Related
 
-- [Validation and normalization explained](../docs/explanation-validation-and-normalization.md)
-- [How to validate structs](../docs/howto-validate-structs.md)
-- [Sets: nil, empty and the collections proposal](../docs/explanation-sets.md)
+- [Validation and normalization](explanation-validation-and-normalization.md)
+- [How to validate structs](howto-validate-structs.md)
+- [Sets](explanation-sets.md)
 - [`mapset`](../mapset/README.md): the set functions behind `Set[T]`, `uu.IDSet`, `strutil.StringSet` and `email.AddressSet`.
 - [`set`](../set/README.md): older helper functions for `map[T]struct{}`.
 - [`uu`](../uu/README.md): `uu.IDSet` for UUIDs and `uu.IDMutex`.

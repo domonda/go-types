@@ -235,10 +235,11 @@ Other differences:
   a JSON array or object from a `json` or `jsonb` column, and a plain string
   that is not an array literal as address list, split with
   `email.SplitAddressList`.
-- `email.AddressSet.Value` writes the keys as stored and does not reject an
-  invalid address. `MarshalText` returns an error when the keys would not
-  read back as the same address list. `MarshalJSON` writes every set and
-  round-trips it exactly.
+- `email.AddressSet.Value` writes keys as stored and does not reject an invalid
+  address (except that keys containing unsafe control, bidi, or invalid UTF-8
+  runes are normalized or stripped first). `MarshalText` returns an error when
+  keys would not read back as the same address list. `MarshalJSON` writes every
+  set as stored and round-trips it exactly.
 - `types.Set.UnmarshalJSON` and `uu.IDSet.UnmarshalJSON` always assign a new
   map. Refilling the existing map would rewrite every other variable that
   shares it, like a default permission set copied into a struct field; the test
@@ -299,5 +300,5 @@ func main() {
 - [Null conventions](explanation-null-conventions.md): the three-state codec
   shared with `uu.IDSlice` and the `nullable` arrays.
 - Reference: [mapset](../mapset/README.md), [set](../set/README.md),
-  [root package `types.Set`](../README.md), [uu](../uu/README.md),
+  [root package `types.Set`](reference-types.md), [uu](../uu/README.md),
   [strutil](../strutil/README.md), [email](../email/README.md).

@@ -2,7 +2,7 @@
 
 Money amounts, ISO 4217 currencies, currency and amount pairs, and rates, with locale-aware parsing (`1.234,56`, `1,234.56`, `1'234.56`), rounding with explicit modes, and SQL, JSON, and `strfmt` support. Use it for invoice, bank, and accounting data that arrives as text in unknown locales and has to end up in typed fields and database columns.
 
-```
+```go
 import "github.com/domonda/go-types/money"
 ```
 
@@ -31,10 +31,10 @@ type NullableAmount = nullable.Type[Amount]
 
 | Function / Method                                  | Description                                        |
 |----------------------------------------------------|----------------------------------------------------|
-| `ParseAmount(str, acceptedDecimals ...int) (Amount, error)` | Parses with `float.ParseDetails`. With `acceptedDecimals` the number of decimals written in `str` must be one of them and NaN and ±Inf are errors, without them NaN and ±Inf are returned without error. |
+| `ParseAmount[S ~string](str S, acceptedDecimals ...int) (Amount, error)` | Parses with `float.ParseDetails`. With `acceptedDecimals`, the number of decimals written in `str` must be one of them and NaN and ±Inf are errors; without them, NaN and ±Inf are returned without error. |
 | `AmountFromPtr(ptr *Amount, defaultVal Amount) Amount` | `*ptr`, or `defaultVal` for nil.                   |
-| `NullableAmountFrom(value) NullableAmount`         | A non-null `NullableAmount` from an `int`, `float64` or `Amount`. |
-| `NullableAmountFromPtr(ptr) NullableAmount`        | Null for a nil pointer, otherwise `*ptr` as `Amount`. |
+| `NullableAmountFrom[T int \| float64 \| Amount](value T) NullableAmount` | A non-null `NullableAmount` from an `int`, `float64`, or `Amount`. |
+| `NullableAmountFromPtr[T int \| float64 \| Amount](ptr *T) NullableAmount` | Null for a nil `*int`, `*float64`, or `*Amount` pointer (pass a type argument for untyped `nil`), otherwise `*ptr` as `Amount`. |
 | `Ptr() *Amount`                                    | Pointer to a copy.                                 |
 | `(*Amount).AmountOr(defaultVal) Amount`, `FloatOr(defaultVal float64) float64`, `StringOr(defaultVal string) string` | The pointed to value, its `float64`, or its `String()`, or the default for a nil pointer. |
 | `Cents() int64`                                    | Rounded half away from zero to whole cents. Undefined for NaN and ±Inf. |
@@ -79,7 +79,7 @@ The value is `Coefficient × 10^-Scale`, packed into one `int64`: the low 5 bits
 | Function / Method                                  | Description                                        |
 |----------------------------------------------------|----------------------------------------------------|
 | `NewDecimalAmount(coefficient int64, scale int) DecimalAmount` | `coefficient × 10^-scale`: `NewDecimalAmount(1999, 2)` is 19.99. |
-| `ParseDecimalAmount(str, acceptedDecimals ...int) (DecimalAmount, error)` | Exact parse from the digits with the separator rules of `float.ParseDetails`. Reads `NaN`, `Inf`, `+Inf`, `-Inf`, `Infinity`, `-Infinity`, and exponents (`1.5e2` is 150). `acceptedDecimals` is matched against the scale of the result, the non-finite tokens are errors with `acceptedDecimals`. Error for more than 18 decimals or a value beyond the coefficient range. |
+| `ParseDecimalAmount[S ~string](str S, acceptedDecimals ...int) (DecimalAmount, error)` | Exact parse from the digits with the separator rules of `float.ParseDetails`. Reads `NaN`, `Inf`, `+Inf`, `-Inf`, `Infinity`, `+Infinity`, `-Infinity`, and exponents (`1.5e2` is 150). `acceptedDecimals` is matched against the scale of the result, and non-finite tokens are errors when `acceptedDecimals` is given. Errors for more than 18 decimals or values beyond the coefficient range. |
 | `DecimalAmountFrom[T DecimalAmountConvertible](value T) DecimalAmount` | Integers exactly with scale 0, floats (`float32`, `float64`, `Amount`, `Rate`) as their shortest decimal, rounded half away from zero at scale 18 if it needs more. NaN and ±Inf map to the non-finite states, out of range values to ±Inf. |
 | `DecimalAmountConvertible`                         | Type constraint: the integer and float types, `Amount`, and `Rate`. |
 | `DecimalAmountNaN() DecimalAmount`, `DecimalAmountInf(sign int) DecimalAmount` | NaN, +Inf for `sign >= 0`, else -Inf.              |
@@ -103,11 +103,11 @@ The value is `Coefficient × 10^-Scale`, packed into one `int64`: the low 5 bits
 | `String() string`                                  | Exact digits with the scale and a dot: `"1234.50"`, `"NaN"`, `"Inf"`, `"-Inf"`. |
 | `FormatSep(thousandsSep, decimalSep rune) string`  | Exact digits with separators, 0 for `decimalSep` means `'.'`. |
 | `GoString() string`                                | `money.NewDecimalAmount(123450, 2)`, `money.DecimalAmountNaN()`. |
-| `Format(f fmt.State, verb rune)`                   | `fmt` verbs: `%v` and `%s` like `String`, `%#v` like `GoString`, `%q` quoted, `%f` with the precision as decimals (default: the scale), `%d` rounded to an integer. Flags `+` and space for the sign, except `+` for `%v`, which means field names like in `fmt`: `%+v` of a struct prints `{T:1234.50}`. `#` groups with `,`, width with `-` and `0`. Display rounding is half away from zero. |
-| `MarshalJSON`, `UnmarshalJSON`, `MarshalText`, `UnmarshalText`, `Scan`, `Value` | See [Serialization](#serialization).               |
+| `Format(f fmt.State, verb rune)`                   | `fmt` verbs: `%v` and `%s` like `String`, `%#v` like `GoString`, `%q` quoted, `%f`/`%F` with the precision as decimals (default: the scale), `%d` rounded to an integer. Flags `+` and space for the sign (except `+` on `%v`, which means field names in structs: `%+v` prints `{T:1234.50}`). `#` groups with `,` on `%s`, `%q`, `%f`, `%F`, and `%d` (not `%#v`); width supports `-` and `0`. Display rounding is half away from zero. |
+| `MarshalJSON`, `UnmarshalJSON`, `MarshalText`, `UnmarshalText`, `MarshalXMLAttr`, `Scan`, `Value` | See [Serialization](#serialization).               |
 | `MarshalBinary() ([]byte, error)`, `(*DecimalAmount).UnmarshalBinary(data []byte) error` | The packed `int64` as 8 big-endian bytes.          |
 | `(*DecimalAmount).ScanString(source string, validate bool) error` | `ParseDecimalAmount`, with `validate` non-finite values are errors. |
-| `DecimalAmount.JSONSchema() *jsonschema.Schema`    | A JSON number schema.                              |
+| `DecimalAmount.JSONSchema() *jsonschema.Schema`    | `OneOf` schema allowing either a JSON `number` or a JSON `string` (for `"NaN"`, `"Inf"`, `"-Inf"`). |
 
 Implements: `fmt.Stringer`, `fmt.GoStringer`, `fmt.Formatter`, `json.Marshaler`, `json.Unmarshaler`, `encoding.TextMarshaler`, `encoding.TextUnmarshaler`, `encoding/xml.MarshalerAttr`, `encoding.BinaryMarshaler`, `encoding.BinaryUnmarshaler`, `sql.Scanner`, `driver.Valuer`, `strfmt.Scannable`. The unmarshalers, `MarshalXMLAttr`, `Scan`, and `ScanString` have pointer receivers.
 
@@ -140,9 +140,9 @@ type RoundingMode uint8
 
 `String()` returns the constant name, or `Unknown rounding mode: 8` for other values. Used by `DecimalAmount` rounding, `Mul`, `Div`, `CentAmount` conversions, and `ParseCentAmount`.
 
-### Constructor convention
+## Constructor convention (package-wide)
 
-A `New*` function does real work and returns a value: `NewDecimalAmount` checks its arguments, `NewCurrencyAmount` composes a pair. There are no `New*` functions that only allocate a pointer, Go 1.26 `new(money.Amount(1.23))` does that inline. `NewAmountParser` and `NewCurrencyAmountParser` return pointers because only the pointer types implement `strfmt.Parser`.
+A `New*` function does real work and returns a value: `NewDecimalAmount` checks its arguments, `NewCurrencyAmount` composes a pair. There are no `New*` functions that only allocate a pointer, since Go 1.26 `new(money.Amount(1.23))` does that inline. `NewAmountParser` and `NewCurrencyAmountParser` return pointers because only the pointer types implement `strfmt.Parser`.
 
 ## CentAmount
 
@@ -160,10 +160,10 @@ Whole cents, hundredths of a currency unit, as `int64`. Every value from `MinCen
 
 | Function / Method                                  | Description                                        |
 |----------------------------------------------------|----------------------------------------------------|
-| `ParseCentAmount(str, rounding, acceptedDecimals ...int) (CentAmount, error)` | Exact parse from the digits with the separator rules of `float.ParseDetails`, rounding beyond 2 decimals with `rounding`. Accepts any number of decimals and exponents (`1.5e2` is 150.00, matched as 0 decimals against `acceptedDecimals`). NaN and Inf are errors. Covers the full range, so `ParseCentAmount(c.String(), mode)` round-trips every value. |
+| `ParseCentAmount[S ~string](str S, rounding RoundingMode, acceptedDecimals ...int) (CentAmount, error)` | Exact parse from the digits with the separator rules of `float.ParseDetails`, rounding beyond 2 decimals with `rounding`. Accepts any number of decimals and exponents (`1.5e2` is 150.00, matched as 0 decimals against `acceptedDecimals`). NaN and Inf are errors. Covers the full range, so `ParseCentAmount(c.String(), mode)` round-trips every value. |
 | `CentAmountFromPtr(ptr *CentAmount, defaultVal CentAmount) CentAmount` | `*ptr`, or `defaultVal` for nil.                   |
-| `NullableCentAmountFrom(value) NullableCentAmount` | A non-null wrapper from a signed integer, `uint8`/`uint16`/`uint32`, or `CentAmount`. |
-| `NullableCentAmountFromPtr(ptr) NullableCentAmount` | Null for a nil pointer, otherwise `*ptr` as `CentAmount`. |
+| `NullableCentAmountFrom[T int \| int8 \| int16 \| int32 \| int64 \| uint8 \| uint16 \| uint32 \| CentAmount](value T) NullableCentAmount` | A non-null wrapper from a signed integer, `uint8`/`uint16`/`uint32`, or `CentAmount`. |
+| `NullableCentAmountFromPtr[T int \| int8 \| int16 \| int32 \| int64 \| uint8 \| uint16 \| uint32 \| CentAmount](ptr *T) NullableCentAmount` | Null for a nil pointer (pass a type argument for untyped `nil`), otherwise `*ptr` as `CentAmount`. |
 | `Ptr() *CentAmount`                                | Pointer to a copy.                                 |
 | `(*CentAmount).CentAmountOr(defaultVal) CentAmount`, `CentsOr(defaultVal int64) int64`, `StringOr(defaultVal string) string` | The pointed to value, or the default for nil.      |
 | `Cents() int64`                                    | The cent count.                                    |
@@ -206,15 +206,24 @@ Fund codes like `BOV` and `CHE`, precious metals like `XAU`, bond units, `XSU`, 
 
 1. A symbol, case-sensitive: `€`, `$`, `US$`, `A$`, `Can$`, `C$`, `HK$`, `NZ$`, `S$`, `£`, `GB£`, `₣`, `Ft`, `kn`, `¥`.
 2. For more than 3 characters, case-insensitive: the English name of `EnglishName` (`"Canada Dollar"`) or the ISO 4217 name of two or more words (`"Canadian Dollar"`, `"Pound Sterling"`, `"Egyptian Pound"`).
-3. For more than 3 characters, a guess by unit: `EUR` for the words `EUR`, `Euro`, or `Euros`, but not for words that only contain `EUR` like `TEUR` (thousands of euros) or `Amateur`. `CHF` for the words `Franc`, `Francs`, or `Franken`, `GBP` for `Pound`, `Pounds`, `Pfund`, or `Sterling`, and `USD` for `Dollar` or `Dollars`. The unit may be qualified with its country, `Swiss`, `Schweizer`, `Schweizerische(r)`, or `suisse(s)` for `CHF`, `British`, `Great British`, or `livre` for `GBP`, `US`, `USA` (`"U.S."`, `"US-Dollar"`), or `United States` for `USD`, or with the ISO code (`"Dollars (USD)"`, `"CHF Francs"`). A unit qualified with anything else is an error: `"American Dollar"`, `"Franc CFA"`. So is a country without a unit: `"Made in USA"`, `"Credit Suisse"`.
+3. For more than 3 characters, a guess by currency unit word (optionally qualified by its country):
+
+   | Currency | Accepted unit words | Accepted country qualifiers |
+   |---|---|---|
+   | `EUR` | `EUR`, `Euro`, `Euros` (whole words only—not `TEUR` or `Amateur`) | — |
+   | `CHF` | `CHF`, `Franc`, `Francs`, `Franken` | `Swiss`, `Schweizer`, `Schweitzer`, `Schweizerische(r/n)`, `suisse(s)` |
+   | `GBP` | `GBP`, `Pound`, `Pounds`, `Pfund`, `Sterling` | `British`, `Great British`, `livre(s)` |
+   | `USD` | `USD`, `Dollar`, `Dollars` | `US`, `USA` (`"U.S."`, `"US-Dollar"`), `United States` |
+
+   A unit qualified with anything else is an error (`"American Dollar"`, `"Franc CFA"`), as is a country without a unit (`"Made in USA"`, `"Credit Suisse"`).
 4. A valid code in any letter case: `"eur"`.
 
 Single word ISO names like `Yen`, `Rand`, or `Won` are errors, because they are common words.
 
 | Function / Method                                | Description                                        |
 |--------------------------------------------------|----------------------------------------------------|
-| `NormalizeCurrency(str) (Currency, error)`       | `Currency(str).Normalized()`.                      |
-| `StringIsCurrency(str) bool`                     | `NormalizeCurrency` succeeds.                      |
+| `NormalizeCurrency[S ~string](str S) (Currency, error)` | `Currency(str).Normalized()`.                      |
+| `StringIsCurrency(str string) bool`              | `NormalizeCurrency` succeeds.                      |
 | `Normalized() (Currency, error)`                 | See the rules above. Returns the input unchanged with the error. |
 | `NormalizedOrNull() NullableCurrency`            | Normalized, or `CurrencyNull` if invalid.          |
 | `Valid() bool`, `Validate() error`               | `Normalized` succeeds, so `"eur"` and `"€"` are valid, `""` is not. |
@@ -229,7 +238,7 @@ Single word ISO names like `Yen`, `Rand`, or `Won` are errors, because they are 
 | `String() string`                                | The currency as stored, generated by go-enum.      |
 | `Enums() []Currency`, `EnumStrings() []string`   | All 171 codes, generated by go-enum.               |
 | `(*Currency).ScanString(source, validate) error` | Without `validate` like `Scan`. With `validate` the normalized source or the error of `Normalized`, also for a blank source. |
-| `(*Currency).Scan(value) error`, `Value()`, `MarshalJSON()`, `UnmarshalJSON(data)`, `MarshalText()`, `UnmarshalXML`, `UnmarshalXMLAttr` | See [Serialization](#serialization).               |
+| `(*Currency).Scan(value) error`, `Value()`, `MarshalJSON()`, `UnmarshalJSON(data)`, `MarshalText()`, `MarshalXMLAttr`, `UnmarshalXML`, `UnmarshalXMLAttr` | See [Serialization](#serialization).               |
 
 Implements: `fmt.Stringer`, `sql.Scanner` (pointer), `driver.Valuer`, `json.Marshaler`, `json.Unmarshaler` (pointer), `encoding.TextMarshaler`, `encoding/xml.Unmarshaler` (pointer), `encoding/xml.UnmarshalerAttr` (pointer), `encoding/xml.MarshalerAttr` (pointer), `strfmt.Scannable` (pointer), `types.NormalizableValidator[Currency]`. No `UnmarshalText`, so `encoding/json` reads the keys of a `map[Currency]V` as given, and no `JSONSchema`.
 
@@ -256,7 +265,7 @@ A `Currency` where `""` (`CurrencyNull`) is the null value. A value of only the 
 | `Normalized() (NullableCurrency, error)`, `NormalizedOrNull()` | Like `Currency`, null stays null.                  |
 | `Symbol() string`, `EnglishName() string`          | Like `Currency`.                                   |
 | `(*NullableCurrency).ScanString(source, validate) error` | `""`, whitespace only, `NULL`, `null`, and `nil` set null, other values like `Currency.ScanString`. |
-| `(*NullableCurrency).Scan(value) error`, `Value()`, `MarshalJSON()`, `(*NullableCurrency).UnmarshalJSON(data) error`, `MarshalText()`, `UnmarshalXML`, `UnmarshalXMLAttr` | See [Serialization](#serialization).               |
+| `(*NullableCurrency).Scan(value) error`, `Value()`, `MarshalJSON()`, `(*NullableCurrency).UnmarshalJSON(data) error`, `MarshalText()`, `MarshalXMLAttr`, `UnmarshalXML`, `UnmarshalXMLAttr` | See [Serialization](#serialization).               |
 
 Implements: `sql.Scanner` (pointer), `driver.Valuer`, `json.Marshaler`, `json.Unmarshaler` (pointer), `encoding.TextMarshaler`, `encoding/xml.Unmarshaler` (pointer), `encoding/xml.UnmarshalerAttr` (pointer), `encoding/xml.MarshalerAttr` (pointer), `strfmt.Scannable` (pointer), `nullable.Nullable`, `nullable.NullSetable[Currency]` (pointer), `types.NormalizableValidator[NullableCurrency]`. No `String` method, `fmt` prints the stored currency. No `MinorUnits`, use `Get().MinorUnits()`.
 
@@ -278,14 +287,14 @@ type CurrencyDecimalAmount struct {
 |----------------------------------------------------|----------------------------------------------------|
 | `NewCurrencyAmount(currency, amount)`, `CurrencyAmountUSD(amount)`, `CurrencyAmountEUR`, `CurrencyAmountCHF`, `CurrencyAmountGBP`, `CurrencyAmountJPY` | Composite literals.                                |
 | `NewCurrencyDecimalAmount(currency, amount)`, `CurrencyDecimalAmountUSD(amount)`, `CurrencyDecimalAmountEUR`, `CurrencyDecimalAmountCHF`, `CurrencyDecimalAmountGBP`, `CurrencyDecimalAmountJPY` | The same for `DecimalAmount`.                      |
-| `ParseCurrencyAmount(str, acceptedDecimals ...int) (CurrencyAmount, error)` | The text before the first space, separator, sign, or digit is normalized as currency, or else the text after the last one. If neither is a currency, the whole string is parsed as amount without currency. The amount is parsed with `ParseAmount`. `"EUR 1.234,56"`, `"1,234.56 USD"`, `"€12"`, `"CHF1'234.50"`, and `"1234.56"` work. |
-| `ParseCurrencyDecimalAmount(str, acceptedDecimals ...int) (CurrencyDecimalAmount, error)` | The same with `ParseDecimalAmount`, exact.         |
+| `ParseCurrencyAmount[S ~string](str S, acceptedDecimals ...int) (CurrencyAmount, error)` | The text before the first space, separator, sign, or digit is normalized as currency, or else the text after the last one. If neither is a currency, the whole string is parsed as amount without currency. The amount is parsed with `ParseAmount`. `"EUR 1.234,56"`, `"1,234.56 USD"`, `"€12"`, `"CHF1'234.50"`, and `"1234.56"` work. |
+| `ParseCurrencyDecimalAmount[S ~string](str S, acceptedDecimals ...int) (CurrencyDecimalAmount, error)` | The same with `ParseDecimalAmount`, exact.         |
 | `CurrencyAmount.String() string`                   | The code as stored, space, and the amount rounded to 2 decimals, or to 3 for a currency with 3 `Currency.MinorUnits()`, never fewer, without grouping: `"EUR 1234.50"`, `"JPY 1234.50"`, `"KWD 1.235"`. Without currency only the amount with 2 decimals. |
 | `CurrencyAmount.FormatSep(currencyFirst bool, thousandsSep, decimalSep rune, precision int) string` | The amount like `Amount.FormatSep`, the normalized code before or after it, an invalid one unchanged, no code for an empty currency. |
 | `CurrencyDecimalAmount.String() string`            | The code as stored, space, and the exact amount with its scale: `"EUR 1234.50"`. |
 | `CurrencyDecimalAmount.FormatSep(currencyFirst bool, thousandsSep, decimalSep rune) string` | The amount like `DecimalAmount.FormatSep`.         |
 | `CurrencyDecimalAmount.CurrencyAmount() CurrencyAmount` | Converts the amount to `float64`.                  |
-| `GoString() string`                                | `{Currency: "EUR", Amount: money.Amount(1.5)}`.    |
+| `GoString() string`                                | `{Currency: "EUR", Amount: money.Amount(1.5)}` (`CurrencyAmount`) or `{Currency: "EUR", Amount: money.NewDecimalAmount(150, 2)}` (`CurrencyDecimalAmount`). |
 | `(*CurrencyAmount).ScanString(source, validate) error` | `ParseCurrencyAmount` accepting 0 or 2 decimals, or the currency's minor units decimals: `"EUR 1.234"` is an error, `"KWD 1.234"` and the `"KWD 1,234"` of the German `strfmt` format are 1.234. With `validate` NaN and ±Inf are errors. |
 | `(*CurrencyDecimalAmount).ScanString(source, validate) error` | `ParseCurrencyDecimalAmount` with any decimals up to 18. With `validate` non-finite values are errors. |
 | `Scan(value) error`, `Value()`                     | See [Serialization](#serialization).               |
@@ -303,9 +312,9 @@ An exchange rate or a percentage as fraction: 19% is `Rate(0.19)`.
 
 | Function / Method                                  | Description                                        |
 |----------------------------------------------------|----------------------------------------------------|
-| `ParseRate(str, acceptedDecimals ...int) (Rate, error)` | Like `ParseAmount`, and a trailing `%`, also after a space, divides by 100: `"19%"` is 0.19, `"19"` is 19. `acceptedDecimals` is matched before the division. |
+| `ParseRate[S ~string](str S, acceptedDecimals ...int) (Rate, error)` | Like `ParseAmount`, and a trailing `%`, also after a space, divides by 100: `"19%"` is 0.19, `"19"` is 19. `acceptedDecimals` is matched before the division. |
 | `RateFromPtr(ptr *Rate, defaultVal Rate) Rate`     | `*ptr`, or `defaultVal` for nil.                   |
-| `NullableRateFrom(value) NullableRate`, `NullableRateFromPtr(ptr) NullableRate` | Non-null from an `int`, `float64` or `Rate`; null for a nil pointer. |
+| `NullableRateFrom[T int \| float64 \| Rate](value T) NullableRate`, `NullableRateFromPtr[T int \| float64 \| Rate](ptr *T) NullableRate` | Non-null from an `int`, `float64`, or `Rate`; null for a nil pointer (pass a type argument for untyped `nil`). |
 | `Ptr() *Rate`                                      | Pointer to a copy.                                 |
 | `(*Rate).RateOr(defaultVal) Rate`, `FloatOr(defaultVal float64) float64` | The pointed to value or the default.               |
 | `(*Rate).StringOr(defaultVal string) string`       | `strconv.FormatFloat(r, 'f', -1, 64)` or the default. |
@@ -347,8 +356,8 @@ The `langHints` of all parsers are ignored. Only the pointer types `*AmountParse
 | `CentAmount`                                       | No `Valuer`: `database/sql` writes the `int64` cent count, use an integer column. | No `Scanner`: `int64`, integer strings, and `float64` values without fraction. `1.5` and NULL are errors. | No `MarshalJSON`: the cent count, `123450` for 1234.50. | Integers only. `123.45` and `"123.45"` are errors, `null` leaves the value unchanged. |
 | `Currency`                                         | Blank as NULL, else trimmed and uppercased: `"eur"` as `"EUR"`, `"€"` stays `"€"`, `"Canadian Dollar"` as `"CANADIAN DOLLAR"`. An invalid currency is written, not rejected. | `string` and `[]byte` trimmed and uppercased, blank as `""`, NULL as `""`, other types are errors. No symbol or name lookup. | `MarshalJSON` and `MarshalText` (also XML) the same prettification, blank as `""`. | Strings like `Scan`, `null` leaves the value unchanged. XML elements and attributes like `Scan`. |
 | `NullableCurrency`                                 | Null (see `IsNull`) as NULL, else like `Currency`. | Like `Currency`, NULL and blank as null.           | `MarshalJSON`: null (see `IsNull`) as `null`, else like `Currency`. `MarshalText`: null as `""`, else like `Currency`. | `UnmarshalJSON`: `null` sets null, strings like `Scan`, other JSON values are errors. XML like `Scan`. |
-| `CurrencyAmount`                                   | `"EUR 1234.50"`, `"JPY 1234.50"`, `"KWD 1.235"`, `"0.00"` without currency, like `String` with the currency trimmed and uppercased. An invalid currency is written that way, not rejected. Needs a text column. | `string` and `[]byte` parsed with `ParseCurrencyAmount` with any decimals, `float64` as amount without currency. `int64` and NULL are errors. | No JSON methods: `{"Currency":"EUR","Amount":1234.5}`, the currency trimmed and uppercased by `Currency.MarshalJSON`. | The same object, the currency trimmed and uppercased by `Currency.UnmarshalJSON`. |
-| `CurrencyDecimalAmount`                            | `"EUR 1234.50"` with the amount's scale, like `String` with the currency trimmed and uppercased. An invalid currency is written that way, not rejected. Needs a text column. | `string` and `[]byte` parsed with `ParseCurrencyDecimalAmount`, `float64` like `DecimalAmount.Scan` without currency. `int64` and NULL are errors. | No JSON methods: `{"Currency":"EUR","Amount":1234.50}`, the currency trimmed and uppercased by `Currency.MarshalJSON`. | The same object, the currency trimmed and uppercased by `Currency.UnmarshalJSON`. |
+| `CurrencyAmount`                                   | `"EUR 1234.50"`, `"JPY 1234.50"`, `"KWD 1.235"`, `"0.00"` without currency, like `String` with the currency trimmed and uppercased. An invalid currency is written that way, not rejected. Needs a text column. | `string` and `[]byte`: first reads the `"<currency> <amount>"` format written by `Value()` (keeping the currency trimmed and uppercased without normalizing symbols/names, e.g. `"€ 12.50"` keeps `Currency: "€"`), otherwise falls back to `ParseCurrencyAmount` with any decimals. `float64` scans as amount without currency; `int64` and `NULL` error. | No JSON methods: `{"Currency":"EUR","Amount":1234.5}`, the currency trimmed and uppercased by `Currency.MarshalJSON`. | The same object, the currency trimmed and uppercased by `Currency.UnmarshalJSON`. |
+| `CurrencyDecimalAmount`                            | `"EUR 1234.50"` with the amount's scale, like `String` with the currency trimmed and uppercased. An invalid currency is written that way, not rejected. Needs a text column. | `string` and `[]byte`: first reads the `"<currency> <amount>"` format written by `Value()` (keeping trimmed/uppercased currency spelling), otherwise falls back to `ParseCurrencyDecimalAmount`. `float64` scans like `DecimalAmount.Scan` without currency; `int64` and `NULL` error. | No JSON methods: `{"Currency":"EUR","Amount":1234.50}`, the currency trimmed and uppercased by `Currency.MarshalJSON`. | The same object, the currency trimmed and uppercased by `Currency.UnmarshalJSON`. |
 | `NullableAmount`, `NullableRate`, `NullableCentAmount`, `NullableDecimalAmount` | NULL for null, else the value of the wrapped type: `float64`, `int64`, or the `DecimalAmount` string. | NULL as null. Other values are converted by the `database/sql` rules into the wrapped type, so `"1,5"` is an error for `NullableAmount` and `"19%"` for `NullableRate`, while `NullableDecimalAmount` uses `DecimalAmount.Scan`. | `null` for null, else like the wrapped type.       | `null` as null, else like the wrapped type: `""` is a non-null 0 for `NullableAmount`, `NullableRate`, and `NullableDecimalAmount`. |
 
 ## Gotchas
@@ -358,7 +367,8 @@ The `langHints` of all parsers are ignored. Only the pointer types `*AmountParse
 - **`DecimalAmount` precision is limited.** The coefficient has about 18 digits: at scale 2 the largest value is 2882303761517117.43, about 2.88×10^15. Beyond that `Add` yields ±Inf, `Mul` and `Div` round to fewer decimals until the integer part doesn't fit either, `ParseDecimalAmount` returns an error, and `NewDecimalAmount` panics. Use `CentAmount` for larger two-decimal values. `MultipliedByRate`, `DividedByRate`, and `Percentage` fall back to a `float64` product for a rate with more than 18 decimals or beyond the coefficient range.
 - **NaN and Inf.** `ParseAmount`, `ParseRate`, and `ParseDecimalAmount` accept `NaN` and `Inf` without error if no `acceptedDecimals` are passed, and reject them if any are. `json.Marshal` fails on such `Amount` and `Rate` values. `Amount.CentAmount` maps NaN to 0 and clamps Inf. Check `Valid()` after parsing untrusted input.
 - **`CurrencyAmount` needs a text column.** Its `Value` is `"EUR 1234.50"`. A `numeric` column rejects it, and an `int64` from the database can't be scanned.
-- **`CurrencyAmount.String` depends on the currency.** A KWD amount of 1.2345 is `"KWD 1.235"` with the 3 decimals of the currency, every other currency gets 2, also JPY: `CurrencyAmountJPY(1234.5)` is `"JPY 1234.50"`. The stored SQL text is rounded the same way. `Value` and JSON trim and uppercase the currency, so `CurrencyAmount{Currency: "jpy", Amount: 1234.5}` is stored as `"JPY 1234.50"`, while `String` shows `"jpy 1234.50"`. A symbol or a name is not looked up: `"€"` stays `"€"`. `Symbol` and `EnglishName` still use the full normalization. The `strfmt` money formats raise their precision to the 3 decimals of a currency like KWD too, but `FormatSep` uses the precision you pass.
+- **`CurrencyAmount.String` and `Value` depend on the currency's minor units.** A KWD amount of `1.2345` formats as `"KWD 1.235"` (3 decimals), while all other currencies use 2 decimals—including JPY (`CurrencyAmountJPY(1234.5)` is `"JPY 1234.50"`). The `strfmt` money formats also raise their precision to 3 decimals for currencies like KWD, whereas `FormatSep` uses the exact precision you pass.
+- **`CurrencyAmount` currency casing on `Value` vs. `String`.** `Value` and JSON trim and uppercase the currency (`CurrencyAmount{Currency: "jpy", Amount: 1234.5}` writes `"JPY 1234.50"`), while `String` prints it as stored (`"jpy 1234.50"`). Neither looks up symbols or names (`"€"` stays `"€"`), and `Currency.Symbol()` / `Currency.EnglishName()` also do raw map lookups without normalizing.
 - **`CurrencyAmount.ScanString` is stricter than `Scan`.** `ScanString("EUR 1.234")` is an error, `Scan("EUR 1.234")` assigns 1.234.
 - **`ParseCurrencyAmount` needs a one-word currency.** `"12 Canadian Dollar"` is an error, although `NormalizeCurrency("Canadian Dollar")` is `CAD`. A string without currency parses with an empty `Currency`.
 - **Decoded currencies are not validated.** JSON, XML and `Scan` trim and uppercase: `"eur"` becomes `"EUR"`, `"€"` stays `"€"`, and `"xyz"` becomes `"XYZ"`, without an error. Call `Validate` after decoding. `Value` writes that same text.

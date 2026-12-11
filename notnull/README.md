@@ -1,8 +1,8 @@
 # notnull
 
-Never-null counterparts of some [`nullable`](../nullable/) types for `NOT NULL` columns and JSON fields that must not be `null`. The zero value of every type is written as a value: a nil array as the empty PostgreSQL array `'{}'` and JSON `[]`, a nil `JSON` as the empty object `{}`, and `TrimmedString` as a possibly empty string. Use it when a column is `NOT NULL DEFAULT '{}'` and the Go code should not need nil checks.
+Never-null counterparts of some [`nullable`](../nullable/README.md) types for `NOT NULL` columns and JSON fields that must not be `null`. The zero value of every type is written as a value: a nil array as the empty PostgreSQL array `'{}'` and JSON `[]`, a nil `JSON` as the empty object `{}`, and `TrimmedString` as a possibly empty string. Use it when a column is `NOT NULL DEFAULT '{}'` and the Go code should not need nil checks.
 
-```
+```go
 import "github.com/domonda/go-types/notnull"
 ```
 
@@ -35,7 +35,7 @@ To keep `NULL` apart from the empty array, use the `nullable` arrays instead.
 | `MarshalJSON()`                     | JSON array, `[]` for nil and empty. NULL elements of `NullBoolArray` as `null`. A NaN or ±Inf element of `FloatArray` returns a `*json.UnsupportedValueError`, like `encoding/json` for a `float64`. |
 | `UnmarshalJSON(data)`               | JSON array, `null` reads as an empty slice. `null` elements of `NullBoolArray` read as NULL. |
 
-Every array implements `driver.Valuer`, `sql.Scanner`, `json.Marshaler` and `json.Unmarshaler`. `IntArray`, `FloatArray` and `NullBoolArray` also implement `fmt.Stringer`.
+Every array implements `driver.Valuer`, `sql.Scanner`, `json.Marshaler`, and `json.Unmarshaler`. `StringArray`, `IntArray`, and `FloatArray` also implement `sort.Interface`, and `IntArray`, `FloatArray`, and `NullBoolArray` implement `fmt.Stringer`.
 
 `Value` and `Scan` use the [PostgreSQL array text format](https://www.postgresql.org/docs/current/arrays.html), which PostgreSQL, CockroachDB and YugabyteDB understand. Databases without array types, like MySQL, MariaDB, SQLite, SQL Server and Oracle, are not supported.
 
@@ -43,9 +43,9 @@ Every array implements `driver.Valuer`, `sql.Scanner`, `json.Marshaler` and `jso
 
 | Function                  | Description                                        |
 |---------------------------|----------------------------------------------------|
-| `SplitArray(array)`       | Splits a PostgreSQL (`{"a","b"}`) or JSON (`["a","b"]`) array literal into its top level elements and leaves quoted elements quoted. `{}`, `[]`, `null` and `NULL` return a non-nil empty slice. An unquoted PostgreSQL `NULL` element is returned as `NULL`. A trailing comma yields an empty last element. |
-| `SplitArrayValues(array)` | Like `SplitArray`, but returns the value of quoted elements with quotes and escapes removed. Every PostgreSQL array element is unescaped, in a JSON array only quoted strings are. |
-| `SQLArrayLiteral(strs)`   | Joins `strs` as a quoted PostgreSQL array literal like `{"a","b"}`. nil and an empty slice return `{}`. |
+| `SplitArray[S ~string](array S) ([]string, error)` | Splits a PostgreSQL (`{"a","b"}`) or JSON (`["a","b"]`) array literal into its top-level elements and leaves quoted elements quoted. `{}`, `[]`, `null`, and `NULL` return a non-nil empty slice. An unquoted PostgreSQL `NULL` element is returned as `NULL`. A trailing comma yields an empty last element. |
+| `SplitArrayValues[S ~string](array S) ([]string, error)` | Like `SplitArray`, but returns the value of quoted elements with quotes and escapes removed. Every PostgreSQL array element is unescaped; in a JSON array only quoted strings are. |
+| `SQLArrayLiteral[S ~string](s []S) string` | Joins `s` as a quoted PostgreSQL array literal like `{"a","b"}`. Nil and an empty slice return `{}`. (Pass a typed slice or type argument for `nil`, e.g. `SQLArrayLiteral[string](nil)`.) |
 
 ## TrimmedString
 
@@ -53,9 +53,9 @@ Every array implements `driver.Valuer`, `sql.Scanner`, `json.Marshaler` and `jso
 
 | Function or method                                 | Description                                        |
 |----------------------------------------------------|----------------------------------------------------|
-| `TrimmedStringFrom(str)`                           | Trimmed `str`.                                     |
-| `TrimmedStringf(format, a...)`                     | Trimmed `fmt.Sprintf` result.                      |
-| `TrimmedStringJoin(sep, strs...)`                  | Trims every string of any `~string` type and joins all of them with `sep`, empty ones included. |
+| `TrimmedStringFrom[S ~string](str S) TrimmedString` | Trimmed `str` from any `~string` type.             |
+| `TrimmedStringf(format string, a ...any) TrimmedString` | Trimmed `fmt.Sprintf` result.                      |
+| `TrimmedStringJoin[S ~string](sep string, strs ...S) TrimmedString` | Trims every string of any `~string` type and joins all of them with `sep`, empty ones included (pass a type argument for zero variadic args). |
 | `String()`                                         | The trimmed string.                                |
 | `IsEmpty()`                                        | Whether the trimmed string is empty.               |
 | `Set(str)`                                         | Assigns the trimmed `str`.                         |
@@ -80,11 +80,11 @@ Implements: `fmt.Stringer`, `driver.Valuer`, `sql.Scanner`, `encoding.TextMarsha
 | `IsEmpty()`           | True for nil, `""`, `{}` and `[]`.                 |
 | `Valid()`             | `json.Valid`, but true for nil and empty.          |
 | `String()`            | The text, or `{}` for nil and empty.               |
-| `GoString()`          | ``notnull.JSON(`...`)``.                           |
+| `GoString()`          | ``notnull.JSON(`...`)`` (raw bytes, so nil prints ``notnull.JSON(``)``). |
 | `PrettyPrint(w)`      | The text in backticks, `{}` for nil and empty, for `github.com/domonda/go-pretty`. |
 | `Clone()`             | Copy. nil stays nil.                               |
 
-Implements: `driver.Valuer`, `sql.Scanner`, `json.Marshaler`, `json.Unmarshaler`, `fmt.Stringer`, `fmt.GoStringer`.
+Implements: `driver.Valuer`, `sql.Scanner`, `json.Marshaler`, `json.Unmarshaler`, `fmt.Stringer`, `fmt.GoStringer`, `types.Validator`, `pretty.PrintableWithResult`.
 
 ## Serialization
 
@@ -187,7 +187,7 @@ func main() {
 	empty, err := notnull.SplitArray("NULL")
 	fmt.Printf("%q %t %v\n", empty, empty != nil, err)
 
-	fmt.Println(notnull.SQLArrayLiteral(nil))
+	fmt.Println(notnull.SQLArrayLiteral[string](nil))
 	fmt.Println(notnull.SQLArrayLiteral([]string{"a", `b"c`}))
 
 	var tags notnull.StringArray
@@ -206,6 +206,6 @@ func main() {
 
 ## Related
 
-- [nullable](../nullable/): the counterparts where nil is SQL `NULL` and JSON `null`.
+- [`nullable`](../nullable/README.md): the counterparts where nil is SQL `NULL` and JSON `null`.
 - [Null conventions](../docs/explanation-null-conventions.md): when to choose `notnull` or `nullable`.
 - [How to store optional values](../docs/howto-store-optional-values.md)

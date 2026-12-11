@@ -45,8 +45,9 @@ func (yq NullableYearQuarter) Valid() bool {
 }
 
 // ValidAndNormalized returns true if the year-quarter is valid and already normalized,
-// or if it is the empty YearQuarterNull. A whitespace-only or zero value is null and
-// valid, but not normalized.
+// or if it is the empty YearQuarterNull. A whitespace-only value is null and
+// valid, but not normalized. A zero period like "0001-Q1" or "0000-Q0" is
+// neither null nor valid.
 func (yq NullableYearQuarter) ValidAndNormalized() bool {
 	norm, err := yq.Normalized()
 	return err == nil && yq == norm

@@ -243,7 +243,7 @@ func (yq YearQuarter) FirstMonth() time.Month {
 
 // Date returns a Date for the given month (1-3 within quarter) and day.
 // The month parameter is 1-3 representing the month within the quarter.
-// The values are formatted as-is without validation.
+// Delegates to Of, so out-of-range values roll over via time.Date; returns "" if invalid.
 func (yq YearQuarter) Date(monthInQuarter, day int) Date {
 	firstMonth := yq.FirstMonth()
 	if firstMonth == 0 {
